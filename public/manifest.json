@@ -1,0 +1,23 @@
+{
+  "short_name": "Purveyols",
+  "name": "Purveyols Construction ERP Portal",
+  "icons": [
+    {
+      "src": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=192&auto=format&fit=crop",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=512&auto=format&fit=crop",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "display": "standalone",
+  "orientation": "any"
+}

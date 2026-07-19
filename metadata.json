@@ -1,0 +1,6 @@
+{
+  "name": "Purveyols CMS",
+  "description": "Enterprise Resource Planning and Content Management System for Purveyols Building and Civil Contractors, managing tenders, projects, BOQs, dynamic document uploads, and centralized transaction ledgers.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

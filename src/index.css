@@ -1,0 +1,798 @@
+@import "tailwindcss";
+
+@media print {
+  /* Set standard A4 Portrait page layout and margins */
+  @page {
+    size: A4 portrait;
+    margin: 15mm 15mm 15mm 15mm;
+  }
+
+  /* Reset all fixed/hidden heights and scroll overflows to enable complete page scrolling and multi-page layout */
+  html,
+  body,
+  #root,
+  .flex,
+  .flex-1,
+  .flex-col,
+  .h-screen,
+  .overflow-hidden,
+  .overflow-y-auto,
+  main {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    float: none !important;
+    background: transparent !important;
+  }
+
+  /* Hide navigation panels, sidebar controls, header topbar, and download action buttons */
+  aside,
+  header,
+  .print\:hidden,
+  button,
+  .no-print,
+  nav {
+    display: none !important;
+  }
+
+  /* Base printing styling adjustments with increased base font size for higher readability */
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Inter", "Helvetica Neue", Arial, sans-serif !important;
+    font-size: 14pt !important;
+    line-height: 1.6 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Standardize high-contrast, larger print typography for headers */
+  h1 {
+    font-size: 24pt !important;
+    font-weight: 800 !important;
+    margin-bottom: 12pt !important;
+    color: #000000 !important;
+    line-height: 1.2 !important;
+  }
+  h2 {
+    font-size: 20pt !important;
+    font-weight: 700 !important;
+    margin-top: 18pt !important;
+    margin-bottom: 10pt !important;
+    color: #000000 !important;
+    line-height: 1.3 !important;
+  }
+  h3 {
+    font-size: 16pt !important;
+    font-weight: 700 !important;
+    margin-top: 14pt !important;
+    margin-bottom: 8pt !important;
+    color: #000000 !important;
+  }
+  h4, h5, h6 {
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    margin-bottom: 6pt !important;
+  }
+
+  /* Table styling for high contrast printing */
+  th {
+    font-weight: 700 !important;
+    font-size: 12pt !important;
+    background-color: #f1f5f9 !important; /* light grey for header contrast */
+    color: #000000 !important;
+    border-bottom: 2px solid #000000 !important;
+    padding: 6pt !important;
+    text-align: left !important;
+  }
+  td {
+    font-size: 12pt !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    padding: 6pt !important;
+    color: #000000 !important;
+  }
+
+  /* Alternating row colors (zebra striping) for tables inside print media */
+  body tr:nth-child(even) td,
+  body tr:nth-child(even) {
+    background-color: #f8fafc !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Make sure background fills are disabled and text is forced to high-contrast black on white */
+  *, *:before, *:after {
+    color: #000000 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #000000 !important;
+  }
+
+  /* Exclude print-header elements from color/background resets to preserve the red styled branding */
+  body .print-header,
+  body .print-header *,
+  body .print-header *:before,
+  body .print-header *:after {
+    color: #ef4444 !important;
+    border-color: #ef4444 !important;
+    background-color: transparent !important;
+  }
+
+  /* Exclude image source elements from color/background resets to preserve the actual logo content */
+  img {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  /* Professional spacing for the CompanyHeader */
+  .company-header {
+    display: block !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    border-bottom: 2px solid #0f172a !important;
+    padding-bottom: 1.5rem !important;
+    margin-bottom: 2rem !important;
+    background-color: #ffffff !important;
+  }
+
+  /* Custom styling for printable elements and table data */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: avoid !important;
+  }
+
+  tr, td, th {
+    page-break-inside: avoid !important;
+  }
+
+  /* Header groupings should stay with content */
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Prevent elements like audit cards from cutting half-way on page breaks */
+  .grid > div,
+  .audit-card {
+    page-break-inside: avoid !important;
+  }
+
+  /* Make sure container doesn't have borders, shadows, or rounded corners on print */
+  .print-container, 
+  [class*="max-w-4xl"] {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Professional form printing layout */
+  form, .form-container {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Make form inputs and textareas print-optimized as plain text */
+  input, select, textarea {
+    background-color: transparent !important;
+    border: none !important;
+    border-bottom: 1px dashed #94a3b8 !important; /* light slate border under values */
+    color: #0f172a !important; /* slate-900 */
+    border-radius: 0 !important;
+    padding: 0.25rem 0 !important;
+    font-size: 0.875rem !important;
+    font-family: sans-serif !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ensure inputs are fully visible and don't crop long texts */
+  input[type="text"], input[type="email"], input[type="number"], input[type="date"], textarea {
+    width: 100% !important;
+    display: block !important;
+  }
+
+  textarea {
+    height: auto !important;
+    min-height: 100px !important;
+    resize: none !important;
+  }
+
+  /* Style checkboxes and radio buttons on print */
+  input[type="checkbox"], input[type="radio"] {
+    border: 1px solid #0f172a !important;
+    background-color: #ffffff !important;
+    width: 16px !important;
+    height: 16px !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+  }
+
+  /* Hide placeholder and highlight entered text */
+  ::placeholder {
+    color: #cbd5e1 !important; /* slate-300 */
+    opacity: 0.5 !important;
+  }
+
+  /* Labels should print with high contrast and bold weights */
+  label, .form-label {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    font-family: sans-serif !important;
+    margin-bottom: 0.25rem !important;
+    display: block !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  /* Form action buttons must be hidden */
+  button, 
+  input[type="submit"], 
+  input[type="button"], 
+  .btn,
+  .form-actions {
+    display: none !important;
+  }
+
+  /* Section dividers and form fieldsets */
+  fieldset {
+    border: 1px solid #cbd5e1 !important;
+    padding: 1rem !important;
+    margin-bottom: 1.5rem !important;
+    border-radius: 6px !important;
+    page-break-inside: avoid !important;
+  }
+
+  legend {
+    color: #0f172a !important;
+    font-weight: 800 !important;
+    font-size: 1rem !important;
+    padding: 0 0.5rem !important;
+  }
+
+  /* Ensure ONLY the active form/modal or selected document/canvas is printed, skipping background desktop data */
+  /* If there is an open modal, we hide the main tab contents entirely and only display the modal/form */
+  body:has(.fixed.inset-0:not(.no-print)) main > *:not(#global-company-header):not(.fixed.inset-0) {
+    display: none !important;
+  }
+  
+  /* Make the modal display properly as standard document on the printed page */
+  .fixed.inset-0:has(form),
+  .fixed.inset-0:has([role="dialog"]),
+  .fixed.inset-0:has(.bg-white) {
+    position: static !important;
+    display: block !important;
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    z-index: 99999 !important;
+  }
+  
+  /* Hide the modal backdrop blurs during printing */
+  .backdrop-blur-sm, .bg-slate-950\/70, .bg-slate-900\/60, .bg-slate-900\/80 {
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Prevent duplicate print headers from local print-only blocks */
+  .hidden.print\:block:has(.company-header),
+  #pil-print-header,
+  .print-header:not(#global-company-header) {
+    display: none !important;
+  }
+}
+
+/* ====== GLOBAL RESPONSIVE FIXES ====== */
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Ensure all containers respect screen width */
+* {
+  box-sizing: border-box;
+}
+
+/* Optional: set a max-width for main content areas (can be overridden per component) */
+.main-content {
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* Mobile-friendly table scroll */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Force table containers to scroll horizontally on small screens */
+.table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+/* Tables inside should have a minimum width to allow scrolling */
+.table-container table {
+  min-width: 600px;
+  width: 100%;
+}
+
+/* Make all form elements full-width by default */
+input, select, textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ====== GLOBAL TABLE SCROLL FIX (applied to all tables on screens) ====== */
+@media screen {
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    width: 100%;
+  }
+}
+
+/* ====== GLOBAL FONT SIZE ====== */
+html {
+  font-size: 12px !important;
+}
+body {
+  font-size: 1rem !important;
+}
+* {
+  font-size: inherit !important;
+}
+@media (min-width: 768px) {
+  html {
+  }
+}
+
+
+/* Force MUI components to inherit the global font size */
+.MuiTypography-root,
+.MuiButton-root,
+.MuiTableCell-root,
+.MuiInputBase-root,
+.MuiFormLabel-root,
+.MuiTab-root,
+.MuiChip-root,
+.MuiAlert-root,
+.MuiPaper-root,
+.MuiCard-root,
+.MuiList-root,
+.MuiMenuItem-root,
+.MuiSelect-root,
+.MuiMenuItem-root,
+.MuiDialog-root,
+.MuiDialogTitle-root,
+.MuiDialogContent-root,
+.MuiDialogActions-root,
+.MuiSnackbar-root,
+.MuiTooltip-root,
+.MuiBadge-root,
+.MuiAvatar-root,
+.MuiIconButton-root {
+}
+
+
+/* Force ALL MUI components to inherit global font size */
+[class*="Mui"] {
+}
+
+
+/* Force ALL MUI components to inherit global font size */
+[class*="Mui"] {
+  font-size: inherit !important;
+}
+
+/* ==========================================================================
+   CLASS-BASED DARK MODE STYLES OVERRIDE
+   Allows instant transition of legacy/unthemed UI components to dark palette.
+   ========================================================================== */
+
+/* Backgrounds & Text Colors */
+.dark body {
+  background-color: #0f172a !important; /* slate-900 */
+  color: #f8fafc !important; /* slate-50 */
+}
+
+.dark .bg-white,
+.dark [class*="bg-white"] {
+  background-color: #1e293b !important; /* slate-800 */
+  color: #f1f5f9 !important;
+  border-color: #334155 !important; /* slate-700 */
+}
+
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark [class*="text-slate-900"],
+.dark [class*="text-slate-800"] {
+  color: #f1f5f9 !important; /* slate-100 */
+}
+
+.dark .text-slate-500,
+.dark .text-slate-600,
+.dark [class*="text-slate-500"],
+.dark [class*="text-slate-600"] {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-100,
+.dark .bg-slate-50\/50,
+.dark [class*="bg-slate-50"],
+.dark [class*="bg-slate-100"] {
+  background-color: #0f172a !important; /* slate-900 */
+}
+
+.dark .border-slate-100,
+.dark .border-slate-150,
+.dark .border-slate-200,
+.dark [class*="border-slate-100"],
+.dark [class*="border-slate-200"] {
+  border-color: #334155 !important; /* slate-700 */
+}
+
+/* Header & Sidebar overrides */
+.dark header {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+.dark aside {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+/* Cards & Tables */
+.dark .shadow-xs,
+.dark .shadow-sm {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark table {
+  background-color: #1e293b !important;
+}
+
+.dark th {
+  background-color: #334155 !important;
+  color: #f1f5f9 !important;
+  border-color: #475569 !important;
+}
+
+.dark td {
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Input Fields & Modals */
+.dark input, 
+.dark select, 
+.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+.dark .MuiPaper-root,
+.dark .MuiCard-root {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+/* ==========================================
+   SLATE THEME OVERRIDE
+   ========================================== */
+.slate body {
+  background-color: #334155 !important; /* slate-700 */
+  color: #f8fafc !important; /* slate-50 */
+}
+.slate .bg-white,
+.slate [class*="bg-white"] {
+  background-color: #475569 !important; /* slate-600 */
+  color: #f8fafc !important;
+  border-color: #64748b !important; /* slate-500 */
+}
+.slate .text-slate-900,
+.slate .text-slate-800,
+.slate [class*="text-slate-900"],
+.slate [class*="text-slate-800"] {
+  color: #f8fafc !important;
+}
+.slate .text-slate-500,
+.slate .text-slate-600,
+.slate [class*="text-slate-500"],
+.slate [class*="text-slate-600"] {
+  color: #cbd5e1 !important; /* slate-300 */
+}
+.slate .bg-slate-50,
+.slate .bg-slate-100,
+.slate [class*="bg-slate-50"] {
+  background-color: #1e293b !important; /* slate-800 */
+}
+.slate header {
+  background-color: #475569 !important;
+  border-color: #64748b !important;
+}
+.slate aside {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+.slate .MuiPaper-root,
+.slate .MuiCard-root {
+  background-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+/* ==========================================
+   COSMIC THEME OVERRIDE
+   ========================================== */
+.cosmic body {
+  background-color: #0c081e !important; /* cosmic black */
+  color: #f5f3ff !important; /* violet-50 */
+}
+.cosmic .bg-white,
+.cosmic [class*="bg-white"] {
+  background-color: #1a123a !important; /* cosmic purple deep */
+  color: #f5f3ff !important;
+  border-color: #3c2f7c !important;
+}
+.cosmic .text-slate-900,
+.cosmic .text-slate-800,
+.cosmic [class*="text-slate-900"],
+.cosmic [class*="text-slate-800"] {
+  color: #f5f3ff !important;
+}
+.cosmic .text-slate-500,
+.cosmic .text-slate-600,
+.cosmic [class*="text-slate-500"],
+.cosmic [class*="text-slate-600"] {
+  color: #c084fc !important; /* purple-400 */
+}
+.cosmic .bg-slate-50,
+.cosmic .bg-slate-100,
+.cosmic [class*="bg-slate-50"] {
+  background-color: #0c081e !important;
+}
+.cosmic header {
+  background-color: #1a123a !important;
+  border-color: #3c2f7c !important;
+}
+.cosmic aside {
+  background-color: #0c081e !important;
+  border-color: #1e124a !important;
+}
+.cosmic .MuiPaper-root,
+.cosmic .MuiCard-root {
+  background-color: #1a123a !important;
+  color: #f5f3ff !important;
+}
+
+/* ==========================================
+   HIGH CONTRAST ACCESSIBILITY THEME OVERRIDE
+   ========================================== */
+.high-contrast body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.high-contrast .bg-white,
+.high-contrast [class*="bg-white"],
+.high-contrast .bg-slate-900,
+.high-contrast [class*="bg-slate-900"],
+.high-contrast [class*="bg-slate-950"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-width: 2px !important;
+  border-color: #ffffff !important;
+}
+
+.high-contrast text,
+.high-contrast span,
+.high-contrast p,
+.high-contrast h1,
+.high-contrast h2,
+.high-contrast h3,
+.high-contrast h4,
+.high-contrast h5,
+.high-contrast h6,
+.high-contrast label,
+.high-contrast div {
+  color: #ffffff !important;
+}
+
+.high-contrast input,
+.high-contrast select,
+.high-contrast textarea {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+.high-contrast button,
+.high-contrast [role="button"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  font-weight: bold !important;
+}
+
+.high-contrast button:hover {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+.high-contrast .border,
+.high-contrast [class*="border-"] {
+  border-width: 2px !important;
+  border-color: #ffffff !important;
+}
+
+.high-contrast .text-slate-500,
+.high-contrast .text-slate-600,
+.high-contrast .text-slate-400,
+.high-contrast [class*="text-slate-"] {
+  color: #ffff00 !important; /* High contrast yellow */
+}
+
+.high-contrast .bg-slate-50,
+.high-contrast .bg-slate-100,
+.high-contrast [class*="bg-slate-50"] {
+  background-color: #000000 !important;
+}
+
+
+/* ==========================================
+   PRINTING SPECIFIC STYLES
+   ========================================== */
+@media print {
+  /* Hide all non-printable desktop/application chrome elements */
+  aside, 
+  header, 
+  nav, 
+  footer, 
+  button, 
+  [role="tablist"], 
+  .no-print, 
+  .action-buttons, 
+  .toolbar, 
+  .tabs-navigation, 
+  .meeting-widget, 
+  .qr-badge-trigger, 
+  .quick-action-btns,
+  .print-hidden,
+  .share-toolbar,
+  .breadcrumbs {
+    display: none !important;
+  }
+
+  /* Make sure the main printable element takes 100% width and has no scrollbars */
+  body, html, main, #root, .main-content {
+    background: white !important;
+    color: black !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    font-size: 11pt !important;
+  }
+
+  /* Ensure the Global Company Header is printed in red and stands out clearly */
+  #global-company-header {
+    display: flex !important;
+    visibility: visible !important;
+    color: #dc2626 !important;
+    border-bottom: 2px solid #dc2626 !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 20px !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Adjust cards and containers for clean physical layout */
+  .card, .bg-white, [class*="bg-white"] {
+    background: transparent !important;
+    border: 1px solid #ddd !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Adjust tables for perfect physical printing without sliding */
+  table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  tfoot {
+    display: table-footer-group !important;
+  }
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 8px !important;
+    white-space: normal !important;
+    word-break: break-all !important;
+  }
+
+  /* Support for print footer & page counters */
+  @page {
+    size: A4 portrait;
+    margin: 15mm 15mm 20mm 15mm !important;
+  }
+
+  body {
+    counter-reset: page;
+  }
+
+  .print-footer {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 12mm !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    border-top: 1px solid #cbd5e1 !important;
+    padding-top: 4px !important;
+    background-color: white !important;
+    font-size: 8pt !important;
+    color: #475569 !important;
+    z-index: 9999 !important;
+  }
+
+  .print-page-number::after {
+    counter-increment: page;
+    content: "Page " counter(page);
+    font-weight: 600 !important;
+  }
+}
+
+/* Custom subtle fade-in and scale entrance animation for modals */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-modal-fade-in {
+  animation: modalFadeIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}

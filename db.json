@@ -1,0 +1,911 @@
+{
+  "company": {
+    "name": "PURVEYOLS",
+    "address": "Plot No. 8, Buchi Road - Northmead, P.O. Box NH 87 Lusaka, Zambia",
+    "phone": "+260 211 235354 | Mobile: +260 977 393879 / +260 965 393879",
+    "email": "purveyols@gmail.com",
+    "website": "www.purveyols.com",
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" fill=\"%23b91c1c\"/><text x=\"50\" y=\"55\" font-family=\"sans-serif\" font-size=\"20\" font-weight=\"bold\" fill=\"white\" text-anchor=\"middle\">PVL</text></svg>",
+    "taxId": ""
+  },
+  "users": [
+    {
+      "id": "usr-1",
+      "name": "Director",
+      "email": "director@example.com",
+      "role": "director",
+      "password": "123456",
+      "theme": "light"
+    },
+    {
+      "id": "usr-2",
+      "name": "Civil Engineer",
+      "email": "engineer@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-3",
+      "name": "Quantity Surveyor",
+      "email": "qs@example.com",
+      "role": "quantity-surveyor",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-4",
+      "name": "Accountant",
+      "email": "accountant@example.com",
+      "role": "accountant",
+      "password": "123456",
+      "mobileMoneyNumber": "0971234567",
+      "airtelMoneyNumber": "0971234567",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-5",
+      "name": "Procurement Officer",
+      "email": "procurement@example.com",
+      "role": "procurement-officer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-6",
+      "name": "Safety Officer",
+      "email": "safety@example.com",
+      "role": "safety-officer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-7",
+      "name": "Driver",
+      "email": "driver@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-8",
+      "name": "Foreman",
+      "email": "foreman@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-9",
+      "name": "Receptionist",
+      "email": "reception@example.com",
+      "role": "receptionist",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-10",
+      "name": "Engineer 1",
+      "email": "engineer1@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-11",
+      "name": "Engineer 2",
+      "email": "engineer2@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-12",
+      "name": "Engineer 3",
+      "email": "engineer3@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-13",
+      "name": "Engineer 4",
+      "email": "engineer4@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-14",
+      "name": "Engineer 5",
+      "email": "engineer5@example.com",
+      "role": "civil-engineer",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-15",
+      "name": "Foreman 1",
+      "email": "foreman1@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-16",
+      "name": "Foreman 2",
+      "email": "foreman2@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-17",
+      "name": "Foreman 3",
+      "email": "foreman3@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-18",
+      "name": "Foreman 4",
+      "email": "foreman4@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-19",
+      "name": "Foreman 5",
+      "email": "foreman5@example.com",
+      "role": "foreman",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-20",
+      "name": "Driver 1",
+      "email": "driver1@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-21",
+      "name": "Driver 2",
+      "email": "driver2@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-22",
+      "name": "Driver 3",
+      "email": "driver3@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-23",
+      "name": "Driver 4",
+      "email": "driver4@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-24",
+      "name": "Driver 5",
+      "email": "driver5@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-25",
+      "name": "Driver 6",
+      "email": "driver6@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-26",
+      "name": "Driver 7",
+      "email": "driver7@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-27",
+      "name": "Driver 8",
+      "email": "driver8@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-28",
+      "name": "Driver 9",
+      "email": "driver9@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    },
+    {
+      "id": "usr-29",
+      "name": "Driver 10",
+      "email": "driver10@example.com",
+      "role": "driver",
+      "password": "123456",
+      "reportsTo": "usr-1"
+    }
+  ],
+  "tenders": [],
+  "projects": [],
+  "boqs": [],
+  "payments": [],
+  "cashbook": [],
+  "ledger": [
+    {
+      "name": "Bank Cash Account",
+      "code": "1000",
+      "type": "asset",
+      "balance": 0,
+      "transactions": []
+    },
+    {
+      "name": "Project Expense Ledger",
+      "code": "5000",
+      "type": "expense",
+      "balance": 0,
+      "transactions": []
+    }
+  ],
+  "notifications": [
+    {
+      "id": "ntf-fuel-1784402998303-log-1784401613373",
+      "title": "CRITICAL FUEL ALERT: zm adg 4232",
+      "message": "Vehicle zm adg 4232 (Driver: Driver 4) has fallen below 15% fuel capacity. Current level: 14%. Instant refueling required.",
+      "type": "warning",
+      "severity": "critical",
+      "timestamp": "7/18/2026, 7:29:58 PM",
+      "read": false
+    },
+    {
+      "id": "ntf-1784401613373",
+      "title": "Vehicle Route Logged",
+      "message": "Driver Driver 4 registered a trip using zm adg 4232 to Lusaka to Kitwe via T2 Highway north via Kabwe & Ndola (Shortest & Fastest).",
+      "type": "info",
+      "timestamp": "7/18/2026, 7:06:53 PM",
+      "read": false
+    }
+  ],
+  "cashBalance": 0,
+  "workers": [],
+  "attendance": [],
+  "visitors": [],
+  "subcontracts": [],
+  "spareParts": [],
+  "siteDiary": [],
+  "safetyReports": [],
+  "materialRequests": [],
+  "drawings": [],
+  "deliveryNotes": [
+    {
+      "id": "del-1",
+      "number": "20260717-057",
+      "customerName": "Kabwe General Hospital Renovation Project",
+      "date": "07/17/2026",
+      "items": [
+        {
+          "qty": 50,
+          "description": "Portland Cement bags (50kg)",
+          "action": "Delivered to Main Block B Site"
+        },
+        {
+          "qty": 5,
+          "description": "Reinforced Steel Bars (12mm x 6m)",
+          "action": "Delivered to Main Block B Site"
+        }
+      ],
+      "deliveredBy": "Foreman 1",
+      "receivedBy": "Site Engineer Kabwe",
+      "status": "delivered"
+    },
+    {
+      "id": "del-2",
+      "number": "20260717-058",
+      "customerName": "Absa Ndola Branch Refurbishment",
+      "date": "07/17/2026",
+      "items": [
+        {
+          "qty": 200,
+          "description": "Clay Bricks Grade A",
+          "action": "Delivered to Foundations Area"
+        },
+        {
+          "qty": 10,
+          "description": "Plumbing sanitation pipes (110mm)",
+          "action": "Delivered to site"
+        }
+      ],
+      "deliveredBy": "Driver 1",
+      "receivedBy": "Logistics Supervisor",
+      "status": "delivered"
+    }
+  ],
+  "advertisedProjects": [],
+  "bids": [],
+  "messages": [],
+  "privateMessages": [],
+  "meetings": [],
+  "logbooks": [
+    {
+      "id": "log-1784401613373",
+      "vehicle": "zm adg 4232",
+      "driver": "Driver 4",
+      "route": "Lusaka to Kitwe via T2 Highway north via Kabwe & Ndola (Shortest & Fastest)",
+      "date": "2026-07-18",
+      "distance": 380,
+      "fuel": 0,
+      "status": "completed",
+      "isLiveTracking": true,
+      "latitude": -14.585142425324628,
+      "longitude": 28.402093939239304,
+      "speed": 70,
+      "heading": 8,
+      "hasFuelAlertSent": true,
+      "breadcrumbTrail": [
+        {
+          "lat": -15.167232727597389,
+          "lng": 28.31893818177177,
+          "timestamp": "2026-07-18T19:30:53.314Z"
+        },
+        {
+          "lat": -15.155353333673455,
+          "lng": 28.320635238046616,
+          "timestamp": "2026-07-18T19:30:58.315Z"
+        },
+        {
+          "lat": -15.143473939749521,
+          "lng": 28.322332294321463,
+          "timestamp": "2026-07-18T19:31:03.316Z"
+        },
+        {
+          "lat": -15.131594545825587,
+          "lng": 28.32402935059631,
+          "timestamp": "2026-07-18T19:31:08.317Z"
+        },
+        {
+          "lat": -15.119715151901653,
+          "lng": 28.325726406871155,
+          "timestamp": "2026-07-18T19:31:13.317Z"
+        },
+        {
+          "lat": -15.10783575797772,
+          "lng": 28.327423463146,
+          "timestamp": "2026-07-18T19:31:18.318Z"
+        },
+        {
+          "lat": -15.095956364053785,
+          "lng": 28.329120519420847,
+          "timestamp": "2026-07-18T19:31:23.319Z"
+        },
+        {
+          "lat": -15.084076970129852,
+          "lng": 28.330817575695693,
+          "timestamp": "2026-07-18T19:31:28.320Z"
+        },
+        {
+          "lat": -15.072197576205918,
+          "lng": 28.33251463197054,
+          "timestamp": "2026-07-18T19:31:33.321Z"
+        },
+        {
+          "lat": -15.060318182281984,
+          "lng": 28.334211688245386,
+          "timestamp": "2026-07-18T19:31:38.322Z"
+        },
+        {
+          "lat": -15.04843878835805,
+          "lng": 28.335908744520236,
+          "timestamp": "2026-07-18T19:31:43.323Z"
+        },
+        {
+          "lat": -15.036559394434116,
+          "lng": 28.33760580079508,
+          "timestamp": "2026-07-18T19:31:48.324Z"
+        },
+        {
+          "lat": -15.024680000510182,
+          "lng": 28.33930285706993,
+          "timestamp": "2026-07-18T19:31:53.324Z"
+        },
+        {
+          "lat": -15.012800606586248,
+          "lng": 28.340999913344778,
+          "timestamp": "2026-07-18T19:31:58.325Z"
+        },
+        {
+          "lat": -15.000921212662314,
+          "lng": 28.342696969619627,
+          "timestamp": "2026-07-18T19:32:03.326Z"
+        },
+        {
+          "lat": -14.98904181873838,
+          "lng": 28.344394025894474,
+          "timestamp": "2026-07-18T19:32:08.327Z"
+        },
+        {
+          "lat": -14.977162424814447,
+          "lng": 28.346091082169323,
+          "timestamp": "2026-07-18T19:32:13.328Z"
+        },
+        {
+          "lat": -14.965283030890513,
+          "lng": 28.34778813844417,
+          "timestamp": "2026-07-18T19:32:18.329Z"
+        },
+        {
+          "lat": -14.953403636966579,
+          "lng": 28.34948519471902,
+          "timestamp": "2026-07-18T19:32:23.330Z"
+        },
+        {
+          "lat": -14.941524243042645,
+          "lng": 28.351182250993865,
+          "timestamp": "2026-07-18T19:32:28.331Z"
+        },
+        {
+          "lat": -14.929644849118711,
+          "lng": 28.352879307268715,
+          "timestamp": "2026-07-18T19:32:33.331Z"
+        },
+        {
+          "lat": -14.917765455194777,
+          "lng": 28.35457636354356,
+          "timestamp": "2026-07-18T19:32:38.332Z"
+        },
+        {
+          "lat": -14.905886061270843,
+          "lng": 28.35627341981841,
+          "timestamp": "2026-07-18T19:32:43.333Z"
+        },
+        {
+          "lat": -14.89400666734691,
+          "lng": 28.357970476093257,
+          "timestamp": "2026-07-18T19:32:48.333Z"
+        },
+        {
+          "lat": -14.882127273422975,
+          "lng": 28.359667532368107,
+          "timestamp": "2026-07-18T19:32:53.334Z"
+        },
+        {
+          "lat": -14.870247879499042,
+          "lng": 28.361364588642953,
+          "timestamp": "2026-07-18T19:32:58.335Z"
+        },
+        {
+          "lat": -14.858368485575108,
+          "lng": 28.363061644917803,
+          "timestamp": "2026-07-18T19:33:03.335Z"
+        },
+        {
+          "lat": -14.846489091651174,
+          "lng": 28.36475870119265,
+          "timestamp": "2026-07-18T19:33:08.336Z"
+        },
+        {
+          "lat": -14.83460969772724,
+          "lng": 28.3664557574675,
+          "timestamp": "2026-07-18T19:33:13.336Z"
+        },
+        {
+          "lat": -14.822730303803306,
+          "lng": 28.368152813742345,
+          "timestamp": "2026-07-18T19:33:18.337Z"
+        },
+        {
+          "lat": -14.810850909879372,
+          "lng": 28.369849870017195,
+          "timestamp": "2026-07-18T19:33:23.338Z"
+        },
+        {
+          "lat": -14.798971515955438,
+          "lng": 28.37154692629204,
+          "timestamp": "2026-07-18T19:33:28.339Z"
+        },
+        {
+          "lat": -14.787092122031504,
+          "lng": 28.37324398256689,
+          "timestamp": "2026-07-18T19:33:33.340Z"
+        },
+        {
+          "lat": -14.77521272810757,
+          "lng": 28.374941038841737,
+          "timestamp": "2026-07-18T19:33:38.341Z"
+        },
+        {
+          "lat": -14.763333334183637,
+          "lng": 28.376638095116586,
+          "timestamp": "2026-07-18T19:33:43.342Z"
+        },
+        {
+          "lat": -14.751453940259703,
+          "lng": 28.378335151391433,
+          "timestamp": "2026-07-18T19:33:48.342Z"
+        },
+        {
+          "lat": -14.739574546335769,
+          "lng": 28.380032207666282,
+          "timestamp": "2026-07-18T19:33:53.342Z"
+        },
+        {
+          "lat": -14.727695152411835,
+          "lng": 28.38172926394113,
+          "timestamp": "2026-07-18T19:33:58.343Z"
+        },
+        {
+          "lat": -14.715815758487901,
+          "lng": 28.383426320215978,
+          "timestamp": "2026-07-18T19:34:03.343Z"
+        },
+        {
+          "lat": -14.703936364563967,
+          "lng": 28.385123376490824,
+          "timestamp": "2026-07-18T19:34:08.343Z"
+        },
+        {
+          "lat": -14.692056970640033,
+          "lng": 28.386820432765674,
+          "timestamp": "2026-07-18T19:34:13.344Z"
+        },
+        {
+          "lat": -14.6801775767161,
+          "lng": 28.38851748904052,
+          "timestamp": "2026-07-18T19:34:18.345Z"
+        },
+        {
+          "lat": -14.668298182792165,
+          "lng": 28.39021454531537,
+          "timestamp": "2026-07-18T19:34:23.346Z"
+        },
+        {
+          "lat": -14.656418788868232,
+          "lng": 28.391911601590216,
+          "timestamp": "2026-07-18T19:34:28.346Z"
+        },
+        {
+          "lat": -14.644539394944298,
+          "lng": 28.393608657865066,
+          "timestamp": "2026-07-18T19:34:33.347Z"
+        },
+        {
+          "lat": -14.632660001020364,
+          "lng": 28.395305714139912,
+          "timestamp": "2026-07-18T19:34:38.348Z"
+        },
+        {
+          "lat": -14.62078060709643,
+          "lng": 28.397002770414762,
+          "timestamp": "2026-07-18T19:34:43.348Z"
+        },
+        {
+          "lat": -14.608901213172496,
+          "lng": 28.398699826689608,
+          "timestamp": "2026-07-18T19:34:48.349Z"
+        },
+        {
+          "lat": -14.597021819248562,
+          "lng": 28.400396882964458,
+          "timestamp": "2026-07-18T19:34:53.350Z"
+        },
+        {
+          "lat": -14.585142425324628,
+          "lng": 28.402093939239304,
+          "timestamp": "2026-07-18T19:34:58.351Z"
+        }
+      ],
+      "routeHistory": [
+        {
+          "lat": -15.167232727597389,
+          "lng": 28.31893818177177,
+          "timestamp": "2026-07-18T19:30:53.314Z"
+        },
+        {
+          "lat": -15.155353333673455,
+          "lng": 28.320635238046616,
+          "timestamp": "2026-07-18T19:30:58.315Z"
+        },
+        {
+          "lat": -15.143473939749521,
+          "lng": 28.322332294321463,
+          "timestamp": "2026-07-18T19:31:03.316Z"
+        },
+        {
+          "lat": -15.131594545825587,
+          "lng": 28.32402935059631,
+          "timestamp": "2026-07-18T19:31:08.317Z"
+        },
+        {
+          "lat": -15.119715151901653,
+          "lng": 28.325726406871155,
+          "timestamp": "2026-07-18T19:31:13.317Z"
+        },
+        {
+          "lat": -15.10783575797772,
+          "lng": 28.327423463146,
+          "timestamp": "2026-07-18T19:31:18.318Z"
+        },
+        {
+          "lat": -15.095956364053785,
+          "lng": 28.329120519420847,
+          "timestamp": "2026-07-18T19:31:23.319Z"
+        },
+        {
+          "lat": -15.084076970129852,
+          "lng": 28.330817575695693,
+          "timestamp": "2026-07-18T19:31:28.320Z"
+        },
+        {
+          "lat": -15.072197576205918,
+          "lng": 28.33251463197054,
+          "timestamp": "2026-07-18T19:31:33.321Z"
+        },
+        {
+          "lat": -15.060318182281984,
+          "lng": 28.334211688245386,
+          "timestamp": "2026-07-18T19:31:38.322Z"
+        },
+        {
+          "lat": -15.04843878835805,
+          "lng": 28.335908744520236,
+          "timestamp": "2026-07-18T19:31:43.323Z"
+        },
+        {
+          "lat": -15.036559394434116,
+          "lng": 28.33760580079508,
+          "timestamp": "2026-07-18T19:31:48.324Z"
+        },
+        {
+          "lat": -15.024680000510182,
+          "lng": 28.33930285706993,
+          "timestamp": "2026-07-18T19:31:53.324Z"
+        },
+        {
+          "lat": -15.012800606586248,
+          "lng": 28.340999913344778,
+          "timestamp": "2026-07-18T19:31:58.325Z"
+        },
+        {
+          "lat": -15.000921212662314,
+          "lng": 28.342696969619627,
+          "timestamp": "2026-07-18T19:32:03.326Z"
+        },
+        {
+          "lat": -14.98904181873838,
+          "lng": 28.344394025894474,
+          "timestamp": "2026-07-18T19:32:08.327Z"
+        },
+        {
+          "lat": -14.977162424814447,
+          "lng": 28.346091082169323,
+          "timestamp": "2026-07-18T19:32:13.328Z"
+        },
+        {
+          "lat": -14.965283030890513,
+          "lng": 28.34778813844417,
+          "timestamp": "2026-07-18T19:32:18.329Z"
+        },
+        {
+          "lat": -14.953403636966579,
+          "lng": 28.34948519471902,
+          "timestamp": "2026-07-18T19:32:23.330Z"
+        },
+        {
+          "lat": -14.941524243042645,
+          "lng": 28.351182250993865,
+          "timestamp": "2026-07-18T19:32:28.331Z"
+        },
+        {
+          "lat": -14.929644849118711,
+          "lng": 28.352879307268715,
+          "timestamp": "2026-07-18T19:32:33.331Z"
+        },
+        {
+          "lat": -14.917765455194777,
+          "lng": 28.35457636354356,
+          "timestamp": "2026-07-18T19:32:38.332Z"
+        },
+        {
+          "lat": -14.905886061270843,
+          "lng": 28.35627341981841,
+          "timestamp": "2026-07-18T19:32:43.333Z"
+        },
+        {
+          "lat": -14.89400666734691,
+          "lng": 28.357970476093257,
+          "timestamp": "2026-07-18T19:32:48.333Z"
+        },
+        {
+          "lat": -14.882127273422975,
+          "lng": 28.359667532368107,
+          "timestamp": "2026-07-18T19:32:53.334Z"
+        },
+        {
+          "lat": -14.870247879499042,
+          "lng": 28.361364588642953,
+          "timestamp": "2026-07-18T19:32:58.335Z"
+        },
+        {
+          "lat": -14.858368485575108,
+          "lng": 28.363061644917803,
+          "timestamp": "2026-07-18T19:33:03.335Z"
+        },
+        {
+          "lat": -14.846489091651174,
+          "lng": 28.36475870119265,
+          "timestamp": "2026-07-18T19:33:08.336Z"
+        },
+        {
+          "lat": -14.83460969772724,
+          "lng": 28.3664557574675,
+          "timestamp": "2026-07-18T19:33:13.336Z"
+        },
+        {
+          "lat": -14.822730303803306,
+          "lng": 28.368152813742345,
+          "timestamp": "2026-07-18T19:33:18.337Z"
+        },
+        {
+          "lat": -14.810850909879372,
+          "lng": 28.369849870017195,
+          "timestamp": "2026-07-18T19:33:23.338Z"
+        },
+        {
+          "lat": -14.798971515955438,
+          "lng": 28.37154692629204,
+          "timestamp": "2026-07-18T19:33:28.339Z"
+        },
+        {
+          "lat": -14.787092122031504,
+          "lng": 28.37324398256689,
+          "timestamp": "2026-07-18T19:33:33.340Z"
+        },
+        {
+          "lat": -14.77521272810757,
+          "lng": 28.374941038841737,
+          "timestamp": "2026-07-18T19:33:38.341Z"
+        },
+        {
+          "lat": -14.763333334183637,
+          "lng": 28.376638095116586,
+          "timestamp": "2026-07-18T19:33:43.342Z"
+        },
+        {
+          "lat": -14.751453940259703,
+          "lng": 28.378335151391433,
+          "timestamp": "2026-07-18T19:33:48.342Z"
+        },
+        {
+          "lat": -14.739574546335769,
+          "lng": 28.380032207666282,
+          "timestamp": "2026-07-18T19:33:53.342Z"
+        },
+        {
+          "lat": -14.727695152411835,
+          "lng": 28.38172926394113,
+          "timestamp": "2026-07-18T19:33:58.343Z"
+        },
+        {
+          "lat": -14.715815758487901,
+          "lng": 28.383426320215978,
+          "timestamp": "2026-07-18T19:34:03.343Z"
+        },
+        {
+          "lat": -14.703936364563967,
+          "lng": 28.385123376490824,
+          "timestamp": "2026-07-18T19:34:08.343Z"
+        },
+        {
+          "lat": -14.692056970640033,
+          "lng": 28.386820432765674,
+          "timestamp": "2026-07-18T19:34:13.344Z"
+        },
+        {
+          "lat": -14.6801775767161,
+          "lng": 28.38851748904052,
+          "timestamp": "2026-07-18T19:34:18.345Z"
+        },
+        {
+          "lat": -14.668298182792165,
+          "lng": 28.39021454531537,
+          "timestamp": "2026-07-18T19:34:23.346Z"
+        },
+        {
+          "lat": -14.656418788868232,
+          "lng": 28.391911601590216,
+          "timestamp": "2026-07-18T19:34:28.346Z"
+        },
+        {
+          "lat": -14.644539394944298,
+          "lng": 28.393608657865066,
+          "timestamp": "2026-07-18T19:34:33.347Z"
+        },
+        {
+          "lat": -14.632660001020364,
+          "lng": 28.395305714139912,
+          "timestamp": "2026-07-18T19:34:38.348Z"
+        },
+        {
+          "lat": -14.62078060709643,
+          "lng": 28.397002770414762,
+          "timestamp": "2026-07-18T19:34:43.348Z"
+        },
+        {
+          "lat": -14.608901213172496,
+          "lng": 28.398699826689608,
+          "timestamp": "2026-07-18T19:34:48.349Z"
+        },
+        {
+          "lat": -14.597021819248562,
+          "lng": 28.400396882964458,
+          "timestamp": "2026-07-18T19:34:53.350Z"
+        },
+        {
+          "lat": -14.585142425324628,
+          "lng": 28.402093939239304,
+          "timestamp": "2026-07-18T19:34:58.351Z"
+        }
+      ]
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "veh-1784401571605",
+      "plate": "zm adg 4232",
+      "make": "benz",
+      "model": "tfg",
+      "assignedDriver": "Driver 4",
+      "status": "active",
+      "fuelConsumption": 15,
+      "payloadCapacity": 34,
+      "vehicleType": "truck",
+      "customTags": []
+    }
+  ],
+  "driverProfiles": [
+    {
+      "id": "dp-1784401483157",
+      "userId": "usr-23",
+      "licenseNumber": "zm gdt 2423",
+      "licenseClass": "Class C (Heavy Rigid)",
+      "assignedVehicle": "zm adg 4232",
+      "status": "active",
+      "certificationLevel": "Heavy Combination Certificate",
+      "customTags": [],
+      "driverName": "Driver 4",
+      "isTemporary": false
+    }
+  ],
+  "projectTemplates": [],
+  "paymentAuditLog": [],
+  "globalAuditLog": [
+    {
+      "id": "aud-1784397640823-31",
+      "userId": "usr-1",
+      "userName": "Director",
+      "userRole": "director",
+      "action": "launch",
+      "timestamp": "7/18/2026, 6:00:40 PM",
+      "details": "Launched active video conference room: \"Weekly Site Progress Review\" (Code: PURVEYOLS-Sync-2398) and dispatched 1 high-alert notifications.",
+      "targetType": "meeting",
+      "targetId": "meet-1784397637638"
+    }
+  ]
+}
