@@ -1,8 +1,13 @@
-const CACHE_NAME = 'purveyols-erp-v1';
+const CACHE_NAME = 'purveyols-pwa-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/icons/maskable-icon-512x512.png'
 ];
 
 // Install Event
@@ -41,6 +46,9 @@ self.addEventListener('fetch', (event) => {
   // Skip Chrome extensions and external API queries for caching where appropriate
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Do not intercept or cache API endpoints in the Service Worker; let the app handle online/offline API orchestration
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)

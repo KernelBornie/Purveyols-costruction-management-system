@@ -1712,7 +1712,7 @@ export default function LiveMonitoring({
                           />
                         );
                       })}
-                      <Legend style={{ fontSize: '9px' }} />
+                      <Legend wrapperStyle={{ fontSize: '9px' }} />
                       <RechartsTooltip />
                     </RadarChart>
                   </ResponsiveContainer>

@@ -31,7 +31,7 @@ import {
 } from './src/types';
 
 const app = express();
-app.use(compression());
+app.use(compression() as any);
 const PORT = 3000;
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
@@ -618,11 +618,31 @@ class SimpleMutex {
 const paymentMutex = new SimpleMutex();
 
 // Express configuration
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Device-Fingerprint, X-Client-IP');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
 // Serve static uploaded files safely
 app.use('/uploads', express.static(UPLOADS_DIR));
+
+// Serve Google Play Store TWA Digital Asset Links
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const assetlinksPath = path.join(process.cwd(), 'public', '.well-known', 'assetlinks.json');
+  if (fs.existsSync(assetlinksPath)) {
+    res.setHeader('Content-Type', 'application/json');
+    return res.sendFile(assetlinksPath);
+  }
+  res.status(404).json({ error: 'assetlinks.json not found' });
+});
 
 // API: Get Full State
 app.get('/api/state', (req, res) => {
@@ -937,7 +957,15 @@ ${tendersSummary || "None"}
 Treasury Transactions & Claims:
 ${paymentsSummary || "None"}
 
-Ensure your tone is polite, professional, and clear. Format your answers beautifully in Markdown, using lists, headers, and bold text where appropriate. When asked general knowledge or construction questions, provide highly detailed and rich answers.`;
+Ensure your tone is polite, professional, and clear. Format your answers beautifully in Markdown, using lists, headers, and bold text where appropriate. When asked general knowledge or construction questions, provide highly detailed and rich answers.
+
+UNIVERSAL DRAWING & VECTOR VISUALIZATION RULES:
+1. NEVER output ASCII art, box-drawing characters, or text art. Ever.
+2. If the user asks to "draw", "sketch", "diagram", "plan", or "visualize":
+   - For architectural / civil engineering plans (site plan, foundation, floor plan, drainage): You may emit a \`\`\`drawing JSON specification (with type, title, units, extents, scale, entities including polyline, rect, hatch, symbol, dim, leader, and titleBlock) OR a clean SVG element.
+   - For process workflows, tender stages, logic flows, timelines, org charts, or system architectures: Output a \`\`\`mermaid diagram block (e.g. flowchart TD, sequenceDiagram, erDiagram, or gantt).
+   - For logos, icons, structural details, or illustrations: Output a clean, self-contained, responsive \`<svg viewBox="..." xmlns="http://www.w3.org/2000/svg">...</svg>\` element.
+3. Accompany all visual plans with detailed technical specifications, zoning setbacks, structural schedules, and compliance notes.`;
 
     const contents = [];
     if (history && Array.isArray(history)) {

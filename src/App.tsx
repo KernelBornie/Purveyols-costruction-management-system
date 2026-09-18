@@ -44,6 +44,7 @@ import AuditTrailDashboard from './components/AuditTrailDashboard';
 import VideoConferencing from './components/VideoConferencing';
 import ReportGenerator from './components/ReportGenerator';
 import CommandPalette from './components/CommandPalette';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 // MUI Views
 import MuiNotifications from './views/notifications/Notifications';
@@ -398,7 +399,7 @@ export default function App() {
     }
   }, [currentTab]);
 
-  const fetchState = async () => {
+  const fetchState = async (retries = 2) => {
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -436,7 +437,12 @@ export default function App() {
         }
       }
     } catch (err: any) {
-      console.error('Central ERP Engine connection lost. Checking local standalone cache...', err);
+      if (retries > 0) {
+        // Immediate quick retry in case dev server was warming up or reconnecting
+        await new Promise(resolve => setTimeout(resolve, 800));
+        return fetchState(retries - 1);
+      }
+      console.warn('Central ERP Engine connection lost. Checking local standalone cache...', err);
       const cached = localStorage.getItem('purveyols_cached_state');
       if (cached) {
         try {
@@ -1453,7 +1459,7 @@ export default function App() {
         <AlertTriangle className="h-12 w-12 text-rose-500" />
         <h3 className="font-bold text-lg">ERP Connection Refused</h3>
         <p className="text-xs text-slate-400 font-mono leading-relaxed">{errorMsg}</p>
-        <button onClick={fetchState} className="bg-sky-500 hover:bg-sky-600 text-slate-900 font-bold py-2.5 px-6 rounded-xl text-xs uppercase cursor-pointer">Retry Connection</button>
+        <button onClick={() => fetchState()} className="bg-sky-500 hover:bg-sky-600 text-slate-900 font-bold py-2.5 px-6 rounded-xl text-xs uppercase cursor-pointer">Retry Connection</button>
       </div>
     );
   }
@@ -1483,7 +1489,7 @@ export default function App() {
                   <WifiOff className="h-4 w-4 animate-bounce" />
                   <span><strong>STANDALONE OFFLINE MODE Active</strong> — Central ERP Server is unreachable. Your ledger adjustments, field logs, safety audits, and subcontracts are stored in encrypted browser memory and will auto-synchronize.</span>
                 </div>
-                <button onClick={fetchState} className="bg-white hover:bg-slate-100 text-amber-900 font-bold py-1 px-3 rounded text-[10px] uppercase transition-all shadow-sm">Reconnect ERP</button>
+                <button onClick={() => fetchState()} className="bg-white hover:bg-slate-100 text-amber-900 font-bold py-1 px-3 rounded text-[10px] uppercase transition-all shadow-sm">Reconnect ERP</button>
               </div>
             )}
             {showSyncSuccess && (
@@ -1615,6 +1621,9 @@ export default function App() {
                     </>
                   )}
                 </div>
+                {/* PWA / App Store Install Button */}
+                <PWAInstallButton variant="header" />
+
                 {/* Offline Cache Export Backup Button */}
                 <button
                   onClick={handleExportOfflineBackup}

@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.purveyols.cms",
+      "sha256_cert_fingerprints": [
+        "14:6D:E9:7D:0F:52:AB:AC:64:94:40:9F:87:66:37:BF:02:AE:29:43:5D:80:44:8D:19:D4:58:34:65:C2:21:49",
+        "YOUR_RELEASE_KEYSTORE_SHA256_FINGERPRINT_HERE"
+      ]
+    }
+  }
+]

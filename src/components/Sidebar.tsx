@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { User, UserRole } from '../types';
 import { hasPermission, getRoleLabel } from '../lib/rbac';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
   currentTab: string;
@@ -305,6 +306,9 @@ export default function Sidebar({
 
         {/* Footer controls & branding */}
         <div className="p-4 border-t border-slate-800 bg-slate-950/20 text-xs text-slate-500 shrink-0">
+          <div className="mb-3">
+            <PWAInstallButton variant="sidebar" />
+          </div>
           {onShowShortcuts && (
             <button
               onClick={onShowShortcuts}
