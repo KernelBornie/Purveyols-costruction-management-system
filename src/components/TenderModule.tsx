@@ -21,7 +21,7 @@ import {
   Edit,
   Trash2
 } from 'lucide-react';
-import { Tender, UploadedFile, User as UserType, AuditEntry, ZAMBIA_DISTRICTS } from '../types';
+import { Tender, UploadedFile, User as UserType, AuditEntry, ZAMBIA_DISTRICTS, ProjectBid } from '../types';
 import CompanyHeader from './CompanyHeader';
 import BackButton from './BackButton';
 import { hasPermission } from '../lib/rbac';
@@ -45,6 +45,21 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
   const [editingTender, setEditingTender] = useState<Tender | null>(null);
   const [activePreviewDoc, setActivePreviewDoc] = useState<UploadedFile | null>(null);
   const [honeypot, setHoneypot] = useState('');
+  const [linkedBids, setLinkedBids] = useState<ProjectBid[]>([]);
+
+  React.useEffect(() => {
+    if (viewMode === 'view' && selectedTender) {
+      fetch('/api/bids')
+        .then(res => res.json())
+        .then(data => {
+          setLinkedBids(Array.isArray(data) ? data : []);
+        })
+        .catch(err => {
+          console.warn('Failed to fetch bids for linking:', err);
+          setLinkedBids([]);
+        });
+    }
+  }, [viewMode, selectedTender?.id]);
 
   const canEditOrDelete = (status: string) => {
     const role = currentUser?.role || '';
@@ -622,8 +637,10 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
 
   const getStatusColor = (status: string) => {
     switch (status) {
+      case 'pending_approval':
+      case 'pending':
+        return 'bg-amber-100 text-amber-700 border-amber-300 animate-pulse';
       case 'draft': return 'bg-slate-100 text-slate-700 border-slate-200';
-      case 'pending_approval': return 'bg-amber-100 text-amber-700 border-amber-200';
       case 'approved': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
       case 'active': return 'bg-sky-100 text-sky-700 border-sky-200';
       default: return 'bg-slate-100 text-slate-700 border-slate-200';
@@ -772,7 +789,14 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
                     <tbody className="divide-y divide-slate-100 font-sans text-slate-600">
                       {tenders.map((tender) => (
                         <tr key={tender.id} className="hover:bg-slate-50/30 transition-colors">
-                          <td className="py-4 px-6 font-mono font-semibold text-slate-900">{tender.referenceNumber}</td>
+                          <td className="py-4 px-6 font-mono font-semibold text-slate-900">
+                            {tender.referenceNumber}
+                            {tender.sourceAdvertisedProjectId && (
+                              <span className="ml-2 inline-flex items-center text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
+                                From Advertised Portal
+                              </span>
+                            )}
+                          </td>
                           <td className="py-4 px-6">
                             <div className="font-semibold text-slate-900">{tender.title}</div>
                             <span className="text-[11px] text-slate-400 block mt-0.5">{tender.client}</span>
@@ -791,7 +815,7 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
                                 {tender.status}
                               </span>
                               {(() => {
-                                const isTenderLive = new Date(tender.submissionDeadline) >= new Date() && (tender.status === 'active' || tender.status === 'approved' || tender.status === 'draft');
+                                const isTenderLive = new Date(tender.submissionDeadline) >= new Date() && (tender.status === 'active' || tender.status === 'approved' || tender.status === 'draft' || tender.status === 'pending_approval');
                                 return (
                                   <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-lg tracking-wider ${isTenderLive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
                                     {isTenderLive ? 'Live' : 'Archived'}
@@ -849,10 +873,17 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
                       className="border border-slate-100 rounded-xl p-4 bg-slate-50/40 space-y-3 shadow-xs hover:border-slate-200 transition-all"
                     >
                       <div className="flex justify-between items-start flex-wrap gap-1.5">
-                        <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">{tender.referenceNumber}</span>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">{tender.referenceNumber}</span>
+                          {tender.sourceAdvertisedProjectId && (
+                            <span className="mt-1 inline-flex items-center text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded w-fit">
+                              From Advertised Portal
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-1">
                           {(() => {
-                            const isTenderLive = new Date(tender.submissionDeadline) >= new Date() && (tender.status === 'active' || tender.status === 'approved' || tender.status === 'draft');
+                            const isTenderLive = new Date(tender.submissionDeadline) >= new Date() && (tender.status === 'active' || tender.status === 'approved' || tender.status === 'draft' || tender.status === 'pending_approval');
                             return (
                               <span className={`px-2 py-0.5 text-[9px] font-bold uppercase rounded border ${isTenderLive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
                                 {isTenderLive ? 'Live' : 'Archived'}
@@ -1361,6 +1392,71 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
               )}
             </div>
 
+            {/* CORRESPONDING BID PROPOSAL */}
+            <div className="space-y-3.5 pt-6 border-t border-slate-100">
+              <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">Corresponding Bid Proposal</span>
+              
+              <div className="p-3 bg-sky-50/60 border border-sky-200 rounded-xl text-[11px] text-slate-600 leading-relaxed">
+                Tender status reflects <strong>internal company approval</strong>.
+                Bid status reflects the <strong>advertised client's response</strong>.
+                A tender can be approved internally while its bid is still pending with the client.
+              </div>
+
+              {(() => {
+                const matchingBids = linkedBids.filter(b => 
+                  Boolean(selectedTender.sourceAdvertisedProjectId && b.advertisedProjectId === selectedTender.sourceAdvertisedProjectId)
+                );
+
+                if (matchingBids.length === 0) {
+                  return (
+                    <p className="text-slate-400 text-xs italic">
+                      No bid proposal has been submitted for this advertised project yet.
+                    </p>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {matchingBids.map((bid) => {
+                      const getBidChip = (status: string) => {
+                        switch (status) {
+                          case 'submitted':
+                            return <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md bg-sky-100 text-sky-700 border border-sky-200">Submitted</span>;
+                          case 'pending':
+                            return <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md bg-amber-100 text-amber-700 border border-amber-200">Pending Review</span>;
+                          case 'won':
+                            return <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md bg-emerald-100 text-emerald-700 border border-emerald-200">Won</span>;
+                          case 'lost':
+                            return <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md bg-rose-100 text-rose-700 border border-rose-200">Lost</span>;
+                          default:
+                            return <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-md bg-slate-100 text-slate-700 border border-slate-200">{status}</span>;
+                        }
+                      };
+
+                      return (
+                        <div key={bid.id} className="p-3.5 bg-slate-50/70 border border-slate-150 rounded-xl space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-slate-900 text-sm">
+                              ZK {Number(bid.bidAmount).toLocaleString()}
+                            </span>
+                            {getBidChip(bid.status)}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-mono">
+                            Submitted on: {bid.submissionDate || 'N/A'}
+                          </div>
+                          {bid.proposalDetails && (
+                            <p className="text-[11px] text-slate-600 truncate font-sans" title={bid.proposalDetails}>
+                              {bid.proposalDetails}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
             {/* Dynamic Audit History Logs */}
             {hasPermission(currentUser, 'audit', 'audit_trail') ? (
               <div className="space-y-4 pt-6 border-t border-slate-100">
@@ -1393,7 +1489,7 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
             )}
 
             {/* Director/Manager approval trigger */}
-            {selectedTender.status === 'draft' && hasPermission(currentUser, 'approve', 'tenders') && (
+            {(selectedTender.status === 'draft' || selectedTender.status === 'pending_approval') && hasPermission(currentUser, 'approve', 'tenders') && (
               <div className="p-5 bg-amber-50/40 border border-amber-200/80 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
                 <div className="flex gap-3 items-center">
                   <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0" />

@@ -5,6 +5,7 @@ import express from 'express';
 import compression from 'compression';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import axios from 'axios';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
@@ -252,6 +253,42 @@ function writeDb(state: SystemState) {
   } catch (err) {
     console.error('Database write error:', err);
   }
+}
+
+function migrateLegacyTenderReferences(db: any) {
+  const tenders = db.tenders || [];
+  const legacy = tenders.filter((t: any) =>
+    /^PUR\/TND\/\d{5,}$/.test(String(t.referenceNumber || ''))
+  );
+  if (legacy.length === 0) return 0;
+
+  // Collect all reference numbers currently in the new 4-digit format
+  const usedSeqs = new Set(
+    tenders
+      .map((t: any) => String(t.referenceNumber || ''))
+      .filter((r: string) => /^PUR\/TND\/\d{4}$/.test(r))
+      .map((r: string) => parseInt(r.split('/').pop() || '0', 10))
+  );
+
+  const seqArray = Array.from(usedSeqs) as number[];
+  let next = (seqArray.length > 0 ? Math.max(...seqArray) : 0) + 1;
+  legacy.forEach((t: any) => {
+    while (usedSeqs.has(next)) next++;
+    t.referenceNumber = `PUR/TND/${String(next).padStart(4, '0')}`;
+    usedSeqs.add(next);
+    next++;
+  });
+
+  console.log(`[migration] Rewrote ${legacy.length} legacy tender refs`);
+  return legacy.length;
+}
+
+let migrationRan = false;
+if (!migrationRan) {
+  const initDb = readDb();
+  const migrated = migrateLegacyTenderReferences(initDb);
+  if (migrated > 0) writeDb(initDb);
+  migrationRan = true;
 }
 
 // Unified Airtel Money Payment Disbursement Helper
@@ -619,11 +656,17 @@ const paymentMutex = new SimpleMutex();
 
 // Express configuration
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (origin) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Access-Control-Allow-Credentials', 'true');
+  } else {
+    res.header('Access-Control-Allow-Origin', '*');
+  }
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Device-Fingerprint, X-Client-IP');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Device-Fingerprint, X-Client-IP, *');
   if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
+    return res.sendStatus(204);
   }
   next();
 });
@@ -1978,6 +2021,11 @@ app.put('/api/tenders/:id', (req, res) => {
 });
 
 // API: Projects Management
+app.get('/api/projects', (req, res) => {
+  const db = readDb();
+  res.json(paginateList(db.projects || [], req.query.page, req.query.limit));
+});
+
 app.post('/api/projects', (req, res) => {
   const projectData: Partial<Project> = req.body;
   const db = readDb();
@@ -4682,6 +4730,252 @@ app.delete('/api/driver-profiles/:id', (req, res) => {
   }
 });
 
+// Helper: Fetch and reserve template documents for an advertised project
+async function fetchTemplateDocsForProject(project: AdvertisedProject): Promise<UploadedFile[]> {
+  if (!project.sourceUrl) {
+    return [];
+  }
+  try {
+    const targetDir = path.join(UPLOADS_DIR, 'advertised-templates', project.id);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+    const lowerUrl = project.sourceUrl.toLowerCase();
+    const docExtensions = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.rar', '.png', '.jpg', '.jpeg'];
+    const isDirectDoc = docExtensions.some(ext => lowerUrl.endsWith(ext) || lowerUrl.includes(ext + '?'));
+
+    const candidateUrls: string[] = [];
+    if (isDirectDoc) {
+      candidateUrls.push(project.sourceUrl);
+    } else {
+      const response = await axios.get(project.sourceUrl, {
+        signal: controller.signal,
+        timeout: 10000,
+        headers: {
+          'User-Agent': 'PURVEYOLS-TenderBot/1.0',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        }
+      });
+      clearTimeout(timeoutId);
+
+      const html = typeof response.data === 'string' ? response.data : '';
+      const linkRegex = /(?:href|src|data-href)\s*=\s*["']([^"']+)["']/gi;
+      let match;
+      const seen = new Set<string>();
+      while ((match = linkRegex.exec(html)) !== null) {
+        const rawHref = match[1].trim();
+        if (!rawHref || rawHref.startsWith('javascript:') || rawHref.startsWith('#')) continue;
+        const lowerHref = rawHref.toLowerCase();
+        if (docExtensions.some(ext => lowerHref.endsWith(ext) || lowerHref.includes(ext + '?'))) {
+          try {
+            const resolved = new URL(rawHref, project.sourceUrl).href;
+            if (!seen.has(resolved)) {
+              seen.add(resolved);
+              candidateUrls.push(resolved);
+            }
+          } catch {
+            // ignore invalid URL
+          }
+        }
+      }
+    }
+
+    const downloadUrls = candidateUrls.slice(0, 5);
+    const docs: UploadedFile[] = [];
+
+    for (let i = 0; i < downloadUrls.length; i++) {
+      const docUrl = downloadUrls[i];
+      try {
+        const fileRes = await axios.get(docUrl, {
+          responseType: 'arraybuffer',
+          timeout: 10000,
+          headers: {
+            'User-Agent': 'PURVEYOLS-TenderBot/1.0'
+          }
+        });
+        const buffer = Buffer.from(fileRes.data);
+        const hash = crypto.createHash('sha256').update(buffer).digest('hex');
+
+        let filename = path.basename(new URL(docUrl).pathname) || `template-${i + 1}.pdf`;
+        filename = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!filename.includes('.')) filename += '.pdf';
+
+        const safePath = path.join(targetDir, filename);
+        fs.writeFileSync(safePath, buffer);
+
+        const ext = path.extname(filename).replace('.', '').toLowerCase();
+        const mimeType = String(fileRes.headers['content-type'] || 'application/octet-stream');
+
+        const uploadedFile: UploadedFile & { checksum?: string } = {
+          id: `file-tmpl-${Date.now()}-${i}-${Math.floor(Math.random() * 1000)}`,
+          name: filename,
+          size: buffer.length,
+          mimeType,
+          extension: ext,
+          uploadDate: new Date().toISOString().slice(0, 10),
+          filePath: `/uploads/advertised-templates/${project.id}/${filename}`,
+          auditTrail: [{
+            userId: 'system',
+            userName: 'TenderBot',
+            userRole: 'admin',
+            action: 'download',
+            timestamp: new Date().toLocaleString(),
+            details: `Official template reserved from ${docUrl}. Checksum sha256:${hash}`
+          }]
+        };
+        (uploadedFile as any).checksum = hash;
+        docs.push(uploadedFile);
+      } catch (dlErr: any) {
+        console.warn(`[TenderBot] Failed to download document from ${docUrl}:`, dlErr.message);
+      }
+    }
+
+    return docs;
+  } catch (err: any) {
+    console.warn(`[TenderBot] Error fetching template documents from ${project.sourceUrl}:`, err.message);
+    return [];
+  }
+}
+
+// GET all reserved documents across projects (bulk endpoint, single query)
+app.get('/api/advertised-projects/reserved-documents', (req, res) => {
+  const db = readDb();
+  const map: Record<string, UploadedFile[]> = {};
+  (db.advertisedProjects || []).forEach((p: AdvertisedProject) => {
+    if (p.reservedDocuments && p.reservedDocuments.length > 0) {
+      map[p.id] = p.reservedDocuments;
+    }
+  });
+  res.json(map);
+});
+
+// POST Fetch and reserve template documents for an advertised project
+app.post('/api/advertised-projects/:id/fetch-template', async (req, res) => {
+  try {
+    const db = readDb();
+    const project = (db.advertisedProjects || []).find((p: AdvertisedProject) => p.id === req.params.id);
+    if (!project) {
+      return res.status(404).json({ error: 'Advertised project not found', documents: [] });
+    }
+    if (!project.sourceUrl) {
+      return res.json({ documents: [] });
+    }
+
+    const docs = await fetchTemplateDocsForProject(project);
+    project.reservedDocuments = docs;
+    writeDb(db);
+    return res.json({ documents: docs });
+  } catch (err: any) {
+    console.warn('[fetch-template] Failed to fetch template:', err.message);
+    return res.json({ documents: [] });
+  }
+});
+
+// POST Submit advertised project to Tenders Board
+app.post('/api/advertised-projects/:id/submit-to-tenders', async (req, res) => {
+  try {
+    const db = readDb();
+    db.tenders = db.tenders || [];
+    const project = (db.advertisedProjects || []).find((p: AdvertisedProject) => p.id === req.params.id);
+    if (!project) {
+      return res.status(404).json({ error: 'Advertised project not found' });
+    }
+
+    // Idempotent check: if already submitted, return the existing tender
+    if (project.submittedTenderId) {
+      const existingTender = db.tenders.find((t: Tender) => t.id === project.submittedTenderId);
+      if (existingTender) {
+        return res.json({
+          tenderId: existingTender.id,
+          referenceNumber: existingTender.referenceNumber,
+          status: existingTender.status,
+          message: 'already submitted'
+        });
+      }
+    }
+
+    let reservedDocs = project.reservedDocuments || [];
+    if (req.body.reserveTemplate && (!reservedDocs || reservedDocs.length === 0)) {
+      if (project.sourceUrl) {
+        try {
+          reservedDocs = await fetchTemplateDocsForProject(project);
+          project.reservedDocuments = reservedDocs;
+        } catch (fetchErr: any) {
+          console.warn('[submit-to-tenders] Template fetch error:', fetchErr.message);
+        }
+      }
+    }
+
+    if (req.body.attachReservedDocuments && Array.isArray(req.body.documents) && req.body.documents.length > 0) {
+      reservedDocs = req.body.documents;
+      project.reservedDocuments = reservedDocs;
+    }
+
+    const currentUser = req.body.user || {
+      id: 'usr-1',
+      name: 'Director',
+      role: 'director' as const
+    };
+
+    const existing = (db.tenders || []).filter((t: any) =>
+      String(t.referenceNumber || '').startsWith('PUR/TND/')
+    );
+    const seq = String(existing.length + 1).padStart(4, '0');
+    const refNum = `PUR/TND/${seq}`;
+    const estVal = parseFloat((project.budgetRange || '').replace(/[^\d.]/g, '')) || 0;
+
+    const newTender: Tender = {
+      id: `tnd-${Date.now()}`,
+      title: project.title,
+      referenceNumber: refNum,
+      description: project.description || '',
+      category: project.category || 'Civil Works',
+      estimatedValue: estVal,
+      client: project.client || 'Government Portal',
+      submissionDeadline: project.closingDate || '',
+      status: 'pending_approval',
+      documents: reservedDocs,
+      sourceAdvertisedProjectId: project.id,
+      sourceUrl: project.sourceUrl,
+      auditTrail: [{
+        userId: currentUser.id,
+        userName: currentUser.name,
+        userRole: currentUser.role,
+        action: 'submit_for_approval',
+        timestamp: new Date().toLocaleString(),
+        details: 'Advertised portal tender submitted to Tenders Board for Director approval.'
+      }]
+    };
+
+    enrichAuditTrail(newTender.auditTrail, req);
+    db.tenders.push(newTender);
+    project.submittedTenderId = newTender.id;
+
+    triggerSystemNotification(
+      db,
+      'Tender Submitted to Tenders Board',
+      `Advertised tender "${newTender.title}" (${newTender.referenceNumber}) submitted for Director approval.`,
+      'info'
+    );
+
+    writeDb(db);
+
+    return res.json({
+      tenderId: newTender.id,
+      referenceNumber: newTender.referenceNumber,
+      status: newTender.status,
+      message: 'Tender successfully submitted to Tenders Board for Director approval.'
+    });
+  } catch (err: any) {
+    console.error('[submit-to-tenders] Error submitting tender:', err);
+    return res.status(500).json({ error: err.message || 'Failed to submit tender to Tenders Board' });
+  }
+});
+
 // GET advertised projects
 app.get('/api/advertised-projects', (req, res) => {
   const db = readDb();
@@ -4700,7 +4994,8 @@ app.post('/api/advertised-projects', (req, res) => {
     budgetRange: req.body.budgetRange || 'ZMW 500,000',
     description: req.body.description || '',
     closingDate: req.body.closingDate || '2026-12-31',
-    category: req.body.category || 'Building'
+    category: req.body.category || 'Building',
+    sourceUrl: req.body.sourceUrl || ''
   };
   db.advertisedProjects.push(newProj);
   writeDb(db);
@@ -4783,7 +5078,8 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
             description: `Real-time retrieved tender notice: ${t}. Sourced from official portal ${item.url}. Fully verified for civil engineering implementation.`,
             closingDate: new Date(Date.now() + (15 + index * 10) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
             category: item.category,
-            status: 'active'
+            status: 'active',
+            sourceUrl: item.url
           });
         });
       } else {
@@ -4813,7 +5109,8 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
           description: `Active real-time procurement for ${t}. Simulated successfully matching ${item.url}.`,
           closingDate: new Date(Date.now() + (25 + index * 12) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
           category: item.category,
-          status: 'active'
+          status: 'active',
+          sourceUrl: item.url
         });
       });
     }
@@ -4899,7 +5196,8 @@ app.post('/api/advertised-projects/:projectId/bid', (req, res) => {
     bidAmount: Number(req.body.bidAmount) || 0,
     proposalDetails: req.body.proposalDetails || '',
     submissionDate: new Date().toISOString().slice(0, 10),
-    status: 'submitted' as const
+    status: 'submitted' as const,
+    attachedDocuments: req.body.attachedDocuments || []
   };
   db.bids.push(newBid);
 

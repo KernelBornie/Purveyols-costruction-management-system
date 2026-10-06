@@ -221,6 +221,8 @@ export interface Tender {
   auditTrail: AuditEntry[];
   latitude?: number;
   longitude?: number;
+  sourceAdvertisedProjectId?: string;
+  sourceUrl?: string;
 }
 
 export interface ProjectTask {
@@ -473,6 +475,9 @@ export interface AdvertisedProject {
   client: string;
   budgetRange: string;
   status?: 'active' | 'open' | 'closed' | 'archived';
+  sourceUrl?: string;
+  reservedDocuments?: UploadedFile[];
+  submittedTenderId?: string;
 }
 
 export interface ProjectBid {

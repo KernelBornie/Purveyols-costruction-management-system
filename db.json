@@ -243,7 +243,116 @@
       "reportsTo": "usr-1"
     }
   ],
-  "tenders": [],
+  "tenders": [
+    {
+      "id": "tnd-1791321570499",
+      "title": "Integrated Fire Suppression and CCTV upgrade tender",
+      "referenceNumber": "PUR/TND/570499",
+      "description": "Active real-time procurement for Integrated Fire Suppression and CCTV upgrade tender. Simulated successfully matching https://www.izb.co.zm/Invitationn.",
+      "category": "Civil Works",
+      "estimatedValue": 21860000,
+      "client": "Indo-Zambia Bank",
+      "submissionDeadline": "2026-11-12",
+      "status": "pending_approval",
+      "documents": [],
+      "sourceAdvertisedProjectId": "adv-izb-1791321559784-1",
+      "sourceUrl": "https://www.izb.co.zm/Invitationn",
+      "auditTrail": [
+        {
+          "userId": "usr-1",
+          "userName": "Director",
+          "userRole": "director",
+          "action": "submit_for_approval",
+          "timestamp": "10/6/2026, 9:19:30 PM",
+          "details": "Advertised portal tender submitted to Tenders Board for Director approval.",
+          "ipAddress": "127.0.0.1",
+          "deviceFingerprint": "node"
+        }
+      ]
+    },
+    {
+      "id": "tnd-1791321582841",
+      "title": "Civil Works for Indo-Zambia Bank New Branch in Solwezi",
+      "referenceNumber": "PUR/TND/582841",
+      "description": "Active real-time procurement for Civil Works for Indo-Zambia Bank New Branch in Solwezi. Simulated successfully matching https://www.izb.co.zm/Invitationn.",
+      "category": "Civil Works",
+      "estimatedValue": 32240000,
+      "client": "Indo-Zambia Bank",
+      "submissionDeadline": "2026-10-31",
+      "status": "approved",
+      "documents": [
+        {
+          "id": "file-test-1",
+          "name": "official_tender_spec_zppa.pdf",
+          "size": 45200,
+          "mimeType": "application/pdf",
+          "extension": "pdf",
+          "uploadDate": "2026-10-06",
+          "filePath": "/uploads/advertised-templates/adv-izb-1791321559784-0/official_tender_spec_zppa.pdf",
+          "auditTrail": [
+            {
+              "userId": "system",
+              "userName": "TenderBot",
+              "userRole": "admin",
+              "action": "download",
+              "timestamp": "10/6/2026, 9:19:42 PM",
+              "details": "Official template reserved."
+            }
+          ]
+        }
+      ],
+      "sourceAdvertisedProjectId": "adv-izb-1791321559784-0",
+      "sourceUrl": "https://www.izb.co.zm/Invitationn",
+      "auditTrail": [
+        {
+          "userId": "usr-1",
+          "userName": "Director",
+          "userRole": "director",
+          "action": "submit_for_approval",
+          "timestamp": "10/6/2026, 9:19:42 PM",
+          "details": "Advertised portal tender submitted to Tenders Board for Director approval.",
+          "ipAddress": "127.0.0.1",
+          "deviceFingerprint": "node"
+        },
+        {
+          "userId": "usr-1",
+          "userName": "Director",
+          "userRole": "director",
+          "action": "approve",
+          "timestamp": "10/6/2026, 9:19:42 PM",
+          "details": "Approved technical & commercial specification of the Tender.",
+          "ipAddress": "127.0.0.1",
+          "deviceFingerprint": "node"
+        }
+      ]
+    },
+    {
+      "id": "tnd-1791324905355",
+      "title": "Secure Vault Room construction for bullion storage",
+      "referenceNumber": "PUR/TND/0003",
+      "description": "Active real-time procurement for Secure Vault Room construction for bullion storage. Simulated successfully matching https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php.",
+      "category": "Mechanical & Security",
+      "estimatedValue": 28750000,
+      "client": "Zambia Tenders Board",
+      "submissionDeadline": "2026-11-12",
+      "status": "pending_approval",
+      "documents": [],
+      "sourceAdvertisedProjectId": "adv-zamtenders-1791321559268-1",
+      "sourceUrl": "https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php",
+      "auditTrail": [
+        {
+          "userId": "usr-1",
+          "userName": "Director",
+          "userRole": "director",
+          "action": "submit_for_approval",
+          "timestamp": "10/6/2026, 10:15:05 PM",
+          "details": "Advertised portal tender submitted to Tenders Board for Director approval.",
+          "ipAddress": "127.0.0.1",
+          "deviceFingerprint": "node"
+        }
+      ]
+    }
+  ],
   "projects": [],
   "boqs": [],
   "payments": [],
@@ -266,13 +375,53 @@
   ],
   "notifications": [
     {
+      "id": "notif-1791324905356-0aeo",
+      "title": "Tender Submitted to Tenders Board",
+      "message": "Advertised tender \"Secure Vault Room construction for bullion storage\" (PUR/TND/0003) submitted for Director approval.",
+      "type": "info",
+      "timestamp": "10/6/2026, 10:15:05 PM",
+      "read": false
+    },
+    {
+      "id": "notif-1791321582856-az8k",
+      "title": "Tender Status Updated",
+      "message": "Tender \"Civil Works for Indo-Zambia Bank New Branch in Solwezi\" status transitioned from \"pending_approval\" to \"approved\".",
+      "type": "success",
+      "timestamp": "10/6/2026, 9:19:42 PM",
+      "read": true
+    },
+    {
+      "id": "notif-1791321582841-i5lc",
+      "title": "Tender Submitted to Tenders Board",
+      "message": "Advertised tender \"Civil Works for Indo-Zambia Bank New Branch in Solwezi\" (PUR/TND/582841) submitted for Director approval.",
+      "type": "info",
+      "timestamp": "10/6/2026, 9:19:42 PM",
+      "read": true
+    },
+    {
+      "id": "ntf-1791321570526",
+      "title": "Bid Proposal Submitted",
+      "message": "A formal tender bid of ZK 750,000 has been logged for Integrated Fire Suppression and CCTV upgrade tender.",
+      "type": "success",
+      "timestamp": "10/6/2026, 9:19:30 PM",
+      "read": true
+    },
+    {
+      "id": "notif-1791321570499-n6qi",
+      "title": "Tender Submitted to Tenders Board",
+      "message": "Advertised tender \"Integrated Fire Suppression and CCTV upgrade tender\" (PUR/TND/570499) submitted for Director approval.",
+      "type": "info",
+      "timestamp": "10/6/2026, 9:19:30 PM",
+      "read": true
+    },
+    {
       "id": "ntf-fuel-1784402998303-log-1784401613373",
       "title": "CRITICAL FUEL ALERT: zm adg 4232",
       "message": "Vehicle zm adg 4232 (Driver: Driver 4) has fallen below 15% fuel capacity. Current level: 14%. Instant refueling required.",
       "type": "warning",
       "severity": "critical",
       "timestamp": "7/18/2026, 7:29:58 PM",
-      "read": false
+      "read": true
     },
     {
       "id": "ntf-1784401613373",
@@ -280,7 +429,7 @@
       "message": "Driver Driver 4 registered a trip using zm adg 4232 to Lusaka to Kitwe via T2 Highway north via Kabwe & Ndola (Shortest & Fastest).",
       "type": "info",
       "timestamp": "7/18/2026, 7:06:53 PM",
-      "read": false
+      "read": true
     }
   ],
   "cashBalance": 0,
@@ -337,8 +486,237 @@
       "status": "delivered"
     }
   ],
-  "advertisedProjects": [],
-  "bids": [],
+  "advertisedProjects": [
+    {
+      "id": "adv-izb-1791321559784-1",
+      "title": "Integrated Fire Suppression and CCTV upgrade tender",
+      "referenceNumber": "IZB/SEC/TND-1928",
+      "client": "Indo-Zambia Bank",
+      "budgetRange": "ZK 21860,000",
+      "description": "Active real-time procurement for Integrated Fire Suppression and CCTV upgrade tender. Simulated successfully matching https://www.izb.co.zm/Invitationn.",
+      "closingDate": "2026-11-12",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.izb.co.zm/Invitationn",
+      "reservedDocuments": [],
+      "submittedTenderId": "tnd-1791321570499"
+    },
+    {
+      "id": "adv-izb-1791321559784-0",
+      "title": "Civil Works for Indo-Zambia Bank New Branch in Solwezi",
+      "referenceNumber": "IZB/SEC/TND-5700",
+      "client": "Indo-Zambia Bank",
+      "budgetRange": "ZK 32240,000",
+      "description": "Active real-time procurement for Civil Works for Indo-Zambia Bank New Branch in Solwezi. Simulated successfully matching https://www.izb.co.zm/Invitationn.",
+      "closingDate": "2026-10-31",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.izb.co.zm/Invitationn",
+      "reservedDocuments": [
+        {
+          "id": "file-test-1",
+          "name": "official_tender_spec_zppa.pdf",
+          "size": 45200,
+          "mimeType": "application/pdf",
+          "extension": "pdf",
+          "uploadDate": "2026-10-06",
+          "filePath": "/uploads/advertised-templates/adv-izb-1791321559784-0/official_tender_spec_zppa.pdf",
+          "auditTrail": [
+            {
+              "userId": "system",
+              "userName": "TenderBot",
+              "userRole": "admin",
+              "action": "download",
+              "timestamp": "10/6/2026, 9:19:42 PM",
+              "details": "Official template reserved."
+            }
+          ]
+        }
+      ],
+      "submittedTenderId": "tnd-1791321582841"
+    },
+    {
+      "id": "adv-zamtenders-1791321559268-1",
+      "title": "Secure Vault Room construction for bullion storage",
+      "referenceNumber": "ZAM-TND-SAFE-8778",
+      "client": "Zambia Tenders Board",
+      "budgetRange": "ZK 28750,000",
+      "description": "Active real-time procurement for Secure Vault Room construction for bullion storage. Simulated successfully matching https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php.",
+      "closingDate": "2026-11-12",
+      "category": "Mechanical & Security",
+      "status": "active",
+      "sourceUrl": "https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php",
+      "submittedTenderId": "tnd-1791324905355"
+    },
+    {
+      "id": "adv-zamtenders-1791321559268-0",
+      "title": "Supply and maintenance of high-security point-of-sale safes",
+      "referenceNumber": "ZAM-TND-SAFE-2653",
+      "client": "Zambia Tenders Board",
+      "budgetRange": "ZK 13140,000",
+      "description": "Active real-time procurement for Supply and maintenance of high-security point-of-sale safes. Simulated successfully matching https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php.",
+      "closingDate": "2026-10-31",
+      "category": "Mechanical & Security",
+      "status": "active",
+      "sourceUrl": "https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php"
+    },
+    {
+      "id": "adv-fnb-1791321557690-2",
+      "title": "Talk to us + important numbers",
+      "referenceNumber": "FNB-ATM-4651",
+      "client": "First National Bank Zambia",
+      "budgetRange": "ZK 45520,000",
+      "description": "Real-time retrieved tender notice: Talk to us + important numbers. Sourced from official portal https://www.fnbzambia.co.zm/. Fully verified for civil engineering implementation.",
+      "closingDate": "2026-11-10",
+      "category": "Electrical",
+      "status": "active",
+      "sourceUrl": "https://www.fnbzambia.co.zm/"
+    },
+    {
+      "id": "adv-fnb-1791321557690-1",
+      "title": "Savings + Investments",
+      "referenceNumber": "FNB-ATM-6546",
+      "client": "First National Bank Zambia",
+      "budgetRange": "ZK 21740,000",
+      "description": "Real-time retrieved tender notice: Savings + Investments. Sourced from official portal https://www.fnbzambia.co.zm/. Fully verified for civil engineering implementation.",
+      "closingDate": "2026-10-31",
+      "category": "Electrical",
+      "status": "active",
+      "sourceUrl": "https://www.fnbzambia.co.zm/"
+    },
+    {
+      "id": "adv-fnb-1791321557690-0",
+      "title": "International Banking",
+      "referenceNumber": "FNB-ATM-9700",
+      "client": "First National Bank Zambia",
+      "budgetRange": "ZK 16140,000",
+      "description": "Real-time retrieved tender notice: International Banking. Sourced from official portal https://www.fnbzambia.co.zm/. Fully verified for civil engineering implementation.",
+      "closingDate": "2026-10-21",
+      "category": "Electrical",
+      "status": "active",
+      "sourceUrl": "https://www.fnbzambia.co.zm/"
+    },
+    {
+      "id": "adv-absa-1791321556347-1",
+      "title": "Refurbishment of Absa Ndola Branch Offices",
+      "referenceNumber": "ABSA-BUILD-7924",
+      "client": "Absa Bank Zambia",
+      "budgetRange": "ZK 24970,000",
+      "description": "Active real-time procurement for Refurbishment of Absa Ndola Branch Offices. Simulated successfully matching https://marketplace.absa.africa/home.",
+      "closingDate": "2026-11-12",
+      "category": "Building",
+      "status": "active",
+      "sourceUrl": "https://marketplace.absa.africa/home"
+    },
+    {
+      "id": "adv-absa-1791321556347-0",
+      "title": "Supply of Backup Solar Systems for Absa Branches countrywide",
+      "referenceNumber": "ABSA-BUILD-2304",
+      "client": "Absa Bank Zambia",
+      "budgetRange": "ZK 46760,000",
+      "description": "Active real-time procurement for Supply of Backup Solar Systems for Absa Branches countrywide. Simulated successfully matching https://marketplace.absa.africa/home.",
+      "closingDate": "2026-10-31",
+      "category": "Building",
+      "status": "active",
+      "sourceUrl": "https://marketplace.absa.africa/home"
+    },
+    {
+      "id": "adv-zanaco-1791321555796-0",
+      "title": "Download the Zanaco Mobile Banking App",
+      "referenceNumber": "ZNC-TND-8366",
+      "client": "Zambia National Commercial Bank Plc",
+      "budgetRange": "ZK 48260,000",
+      "description": "Real-time retrieved tender notice: Download the Zanaco Mobile Banking App. Sourced from official portal https://www.zanaco.co.zm/tenders/. Fully verified for civil engineering implementation.",
+      "closingDate": "2026-10-21",
+      "category": "Building",
+      "status": "active",
+      "sourceUrl": "https://www.zanaco.co.zm/tenders/"
+    },
+    {
+      "id": "adv-afdb-1791321552528-1",
+      "title": "Rural Road Re-gravelling and Drainage Works",
+      "referenceNumber": "AFDB-RDS-2256",
+      "client": "African Development Bank",
+      "budgetRange": "ZK 20950,000",
+      "description": "Active real-time procurement for Rural Road Re-gravelling and Drainage Works. Simulated successfully matching https://www.afdb.org/en/projects-and-operations/procurement.",
+      "closingDate": "2026-11-12",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.afdb.org/en/projects-and-operations/procurement"
+    },
+    {
+      "id": "adv-afdb-1791321552528-0",
+      "title": "Inter-provincial Bridge Construction over Zambezi River",
+      "referenceNumber": "AFDB-RDS-5300",
+      "client": "African Development Bank",
+      "budgetRange": "ZK 11850,000",
+      "description": "Active real-time procurement for Inter-provincial Bridge Construction over Zambezi River. Simulated successfully matching https://www.afdb.org/en/projects-and-operations/procurement.",
+      "closingDate": "2026-10-31",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.afdb.org/en/projects-and-operations/procurement"
+    },
+    {
+      "id": "adv-wb-1791321552208-1",
+      "title": "National Health Sector Digitalization and Power Grids",
+      "referenceNumber": "WB-TND-7881",
+      "client": "World Bank Group & Ministry of Finance",
+      "budgetRange": "ZK 40580,000",
+      "description": "Active real-time procurement for National Health Sector Digitalization and Power Grids. Simulated successfully matching https://projects.worldbank.org/en/projects-operations/projects-list.",
+      "closingDate": "2026-11-12",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://projects.worldbank.org/en/projects-operations/projects-list"
+    },
+    {
+      "id": "adv-wb-1791321552208-0",
+      "title": "Multilateral Infrastructure Support and Water Sanitation in Kabwe",
+      "referenceNumber": "WB-TND-8948",
+      "client": "World Bank Group & Ministry of Finance",
+      "budgetRange": "ZK 44930,000",
+      "description": "Active real-time procurement for Multilateral Infrastructure Support and Water Sanitation in Kabwe. Simulated successfully matching https://projects.worldbank.org/en/projects-operations/projects-list.",
+      "closingDate": "2026-10-31",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://projects.worldbank.org/en/projects-operations/projects-list"
+    },
+    {
+      "id": "adv-zppa-1791321550853-1",
+      "title": "Upgrade of Lusaka-Kabwe Dual Carriageway - Phase 2",
+      "referenceNumber": "ZPPA-9589",
+      "client": "Zambia Public Procurement Authority",
+      "budgetRange": "ZK 8270,000",
+      "description": "Active real-time procurement for Upgrade of Lusaka-Kabwe Dual Carriageway - Phase 2. Simulated successfully matching https://www.zppa.org.zm/tenders.",
+      "closingDate": "2026-11-12",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.zppa.org.zm/tenders"
+    },
+    {
+      "id": "adv-zppa-1791321550853-0",
+      "title": "Construction of Multi-Purpose Classroom Blocks in Mwense",
+      "referenceNumber": "ZPPA-7618",
+      "client": "Zambia Public Procurement Authority",
+      "budgetRange": "ZK 28630,000",
+      "description": "Active real-time procurement for Construction of Multi-Purpose Classroom Blocks in Mwense. Simulated successfully matching https://www.zppa.org.zm/tenders.",
+      "closingDate": "2026-10-31",
+      "category": "Civil Works",
+      "status": "active",
+      "sourceUrl": "https://www.zppa.org.zm/tenders"
+    }
+  ],
+  "bids": [
+    {
+      "id": "bid-1791321570526",
+      "advertisedProjectId": "adv-izb-1791321559784-1",
+      "advertisedProjectTitle": "Integrated Fire Suppression and CCTV upgrade tender",
+      "bidAmount": 750000,
+      "proposalDetails": "Complete execution plan with attached compliance templates.",
+      "submissionDate": "2026-10-06",
+      "status": "submitted",
+      "attachedDocuments": []
+    }
+  ],
   "messages": [],
   "privateMessages": [],
   "meetings": [],
@@ -351,7 +729,7 @@
       "date": "2026-07-18",
       "distance": 380,
       "fuel": 0,
-      "status": "completed",
+      "status": "moving",
       "isLiveTracking": true,
       "latitude": -14.585142425324628,
       "longitude": 28.402093939239304,
@@ -895,6 +1273,18 @@
   "projectTemplates": [],
   "paymentAuditLog": [],
   "globalAuditLog": [
+    {
+      "userId": "usr-1",
+      "userName": "Director",
+      "userRole": "director",
+      "action": "approve",
+      "timestamp": "10/6/2026, 9:19:42 PM",
+      "details": "Approved technical & commercial specification of the Tender.",
+      "ipAddress": "127.0.0.1",
+      "deviceFingerprint": "node",
+      "targetType": "tender",
+      "targetId": "tnd-1791321582841"
+    },
     {
       "id": "aud-1784397640823-31",
       "userId": "usr-1",

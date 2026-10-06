@@ -13,10 +13,12 @@ import api from '../../api/axios';
 import BackButton from '../../components/BackButton';
 import CompanyHeader from '../../components/CompanyHeader';
 import SharePrintUploadDownloadToolbar from '../../components/SharePrintUploadDownloadToolbar';
+import { Tender } from '../../types';
 
 const BiddedProjects = () => {
   const navigate = useNavigate();
   const [bids, setBids] = useState<any[]>([]);
+  const [tenders, setTenders] = useState<Tender[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,8 +32,12 @@ const BiddedProjects = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get('/api/bids');
+      const [res, stateRes] = await Promise.all([
+        api.get('/api/bids'),
+        api.get('/api/state')
+      ]);
       setBids(res.data || []);
+      setTenders(stateRes.data?.tenders || []);
     } catch (err) {
       setError('Failed to fetch bidded projects history.');
       console.error(err);
@@ -155,6 +161,14 @@ const BiddedProjects = () => {
         customCsvTemplate="advertisedProjectTitle,bidAmount,submissionDate,proposalDetails,status"
       />
 
+      <Box sx={{ mb: 2 }}>
+        <div className="p-3 bg-sky-50/60 border border-sky-200 rounded-xl text-[11px] text-slate-600 leading-relaxed">
+          Tender status reflects <strong>internal company approval</strong>.
+          Bid status reflects the <strong>advertised client's response</strong>.
+          A tender can be approved internally while its bid is still pending with the client.
+        </div>
+      </Box>
+
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -175,56 +189,101 @@ const BiddedProjects = () => {
                 <TableCell>Project Tender Title</TableCell>
                 <TableCell>Bid Value</TableCell>
                 <TableCell>Submitted Date</TableCell>
+                <TableCell>Linked Tender</TableCell>
                 <TableCell>Proposal Summary</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {bids.map((b) => (
-                <TableRow key={b.id}>
-                  <TableCell style={{ fontWeight: 'bold' }}>{b.advertisedProjectTitle}</TableCell>
-                  <TableCell style={{ fontWeight: '600' }}>ZK {Number(b.bidAmount).toLocaleString()}</TableCell>
-                  <TableCell>{b.submissionDate}</TableCell>
-                  <TableCell style={{ maxWidth: 300, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {b.proposalDetails}
-                  </TableCell>
-                  <TableCell>
-                    {b.status === 'won' && <Chip label="Won" size="small" color="success" />}
-                    {b.status === 'lost' && <Chip label="Lost" size="small" color="error" />}
-                    {b.status === 'submitted' && <Chip label="Submitted" size="small" color="info" />}
-                    {b.status === 'pending' && <Chip label="Pending Review" size="small" color="warning" />}
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', gap: 0.5 }}>
-                      <Tooltip title="Edit Bid Proposal">
-                        <IconButton size="small" onClick={() => handleOpenEdit(b)} color="primary">
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      {b.status === 'won' && (
-                        <>
-                          <Tooltip title="Initialize Live Project">
-                            <IconButton size="small" onClick={() => handleConvertToProject(b.id)} color="success">
-                              <LaunchIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Filing as Approved Tender">
-                            <IconButton size="small" onClick={() => handleConvertToTender(b.id)} color="secondary">
-                              <LibraryBooksIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </>
+              {bids.map((b) => {
+                const linkedTender = tenders.find(t => Boolean(t.sourceAdvertisedProjectId && t.sourceAdvertisedProjectId === b.advertisedProjectId));
+
+                return (
+                  <TableRow key={b.id}>
+                    <TableCell style={{ fontWeight: 'bold' }}>
+                      <div>{b.advertisedProjectTitle}</div>
+                      {linkedTender && (
+                        <div className="md:hidden mt-1">
+                          <Chip
+                            label={linkedTender.referenceNumber}
+                            size="small"
+                            clickable
+                            onClick={() => navigate('/tenders')}
+                            className={
+                              linkedTender.status === 'pending_approval'
+                                ? 'bg-amber-100 text-amber-700 border border-amber-300 animate-pulse font-bold'
+                                : linkedTender.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-700 border border-emerald-300 font-bold'
+                                : 'bg-slate-100 text-slate-700 border border-slate-300'
+                            }
+                            sx={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.7rem', height: 20 }}
+                          />
+                        </div>
                       )}
-                      <Tooltip title="Withdraw Bid">
-                        <IconButton size="small" onClick={() => handleDelete(b.id)} color="error">
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell style={{ fontWeight: '600' }}>ZK {Number(b.bidAmount).toLocaleString()}</TableCell>
+                    <TableCell>{b.submissionDate}</TableCell>
+                    <TableCell>
+                      {linkedTender ? (
+                        <Chip
+                          label={linkedTender.referenceNumber}
+                          size="small"
+                          clickable
+                          onClick={() => navigate('/tenders')}
+                          className={
+                            linkedTender.status === 'pending_approval' || linkedTender.status === 'pending'
+                              ? 'bg-amber-100 text-amber-700 border border-amber-300 animate-pulse font-bold'
+                              : linkedTender.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-700 border border-emerald-300 font-bold'
+                              : 'bg-slate-100 text-slate-700 border border-slate-300'
+                          }
+                          sx={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.75rem' }}
+                        />
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell style={{ maxWidth: 300, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                      {b.proposalDetails}
+                    </TableCell>
+                    <TableCell>
+                      {b.status === 'won' && <Chip label="Won" size="small" color="success" />}
+                      {b.status === 'lost' && <Chip label="Lost" size="small" color="error" />}
+                      {b.status === 'submitted' && <Chip label="Submitted" size="small" color="info" />}
+                      {b.status === 'pending' && <Chip label="Pending Review" size="small" color="warning" />}
+                    </TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        <Tooltip title="Edit Bid Proposal">
+                          <IconButton size="small" onClick={() => handleOpenEdit(b)} color="primary">
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {b.status === 'won' && (
+                          <>
+                            <Tooltip title="Initialize Live Project">
+                              <IconButton size="small" onClick={() => handleConvertToProject(b.id)} color="success">
+                                <LaunchIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Filing as Approved Tender">
+                              <IconButton size="small" onClick={() => handleConvertToTender(b.id)} color="secondary">
+                                <LibraryBooksIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        )}
+                        <Tooltip title="Withdraw Bid">
+                          <IconButton size="small" onClick={() => handleDelete(b.id)} color="error">
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </Box>
