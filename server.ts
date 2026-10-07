@@ -30,6 +30,7 @@ import {
   ProjectBid,
   LogbookEntry
 } from './src/types';
+import { sendSms } from './src/services/smsService';
 
 const app = express();
 app.use(compression() as any);
@@ -5577,6 +5578,39 @@ app.post('/api/logbooks/:id/track', (req, res) => {
   res.json({ success: true, log });
 });
 
+// Trigger geofence breach and dispatch SMS
+app.post('/api/geofence/breach', async (req, res) => {
+  const { vehicle, geofence, distanceKm } = req.body || {};
+  const plate = vehicle?.plate || vehicle?.vehicle || vehicle || 'zm adg 4232';
+  const fenceName = geofence?.name || geofence?.projectTitle || geofence || 'Lusaka Civic Center Expansion';
+  const radius = geofence?.radiusKm || geofence?.radius || 3.5;
+  const dist = distanceKm !== undefined ? Number(distanceKm) : 4.2;
+
+  const alertMsg = `GEOFENCE BREACH: Vehicle ${plate} exited the defined site perimeter for "${fenceName}"! Current Distance: ${dist.toFixed(1)} km (Radius limit: ${radius} km)`;
+
+  io.emit('geofence_breach', {
+    vehicle: typeof vehicle === 'object' ? vehicle : { plate },
+    geofence: typeof geofence === 'object' ? geofence : { name: fenceName, radiusKm: radius },
+    distanceKm: dist,
+    message: alertMsg
+  });
+
+  try {
+    const db = readDb();
+    const supervisorPhone = (db as any).settings?.supervisorPhone || '+260971234567';
+    if (supervisorPhone) {
+      await sendSms(
+        supervisorPhone,
+        `GEOFENCE: ${plate} breached ${fenceName}. ${dist.toFixed(1)}km from centre (limit ${radius}km).`
+      );
+    }
+  } catch (err: any) {
+    console.warn('[sms] dispatch failed:', err.message);
+  }
+
+  res.json({ success: true, message: alertMsg });
+});
+
 // 3. High-Frequency GPS Tracking simulation loop (runs every 5 seconds)
 // Disabling automatic movements: a vehicle only moves on map when moving in real life time.
 // We keep the interval to handle slow fuel depletion when actively tracked, but do not automatically change coordinates.
@@ -5715,8 +5749,12 @@ async function startServer() {
     (typeof __filename !== 'undefined' && __filename.includes('server.cjs')) || 
     (typeof __dirname !== 'undefined' && __dirname.includes('dist'));
   if (!isProd) {
+    const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: isHmrDisabled ? false : { server: httpServer }
+      },
       appType: 'spa'
     });
     app.use(vite.middlewares);
@@ -5731,6 +5769,9 @@ async function startServer() {
   // Bind to server with Socket.io configuration
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Purveyols Unified CMS Backend Server running on port ${PORT}`);
+    if (!process.env.AIRTEL_CALLBACK_TOKEN || process.env.AIRTEL_CALLBACK_TOKEN === 'your_airtel_callback_token_here' || process.env.AIRTEL_CALLBACK_TOKEN === 'SECURE_HANDSHAKE_TOKEN_ZAMBIA_2026') {
+      console.warn('[Config Warning] AIRTEL_CALLBACK_TOKEN is using an unconfigured placeholder token. Webhook verification will not validate production callbacks.');
+    }
     // Run initial weather seed check
     updateProjectWeather();
   });

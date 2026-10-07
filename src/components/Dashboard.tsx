@@ -1182,7 +1182,7 @@ export default function Dashboard({ state, currentUser, onNavigate, onMarkNotifi
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {projects.map(p => {
-                const TODAY = new Date('2026-07-10');
+                const TODAY = new Date();
 
                 const getDatePercentage = (dateStr: string, startStr: string, endStr: string) => {
                   const d = new Date(dateStr).getTime();

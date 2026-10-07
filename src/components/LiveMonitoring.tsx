@@ -48,6 +48,7 @@ import {
   Radar
 } from 'recharts';
 import api from '../api/axios';
+import { socketService } from '../services/socketService';
 import { SystemState, Project, LogbookEntry, SystemNotification } from '../types';
 import { 
   APIProvider, 
@@ -62,7 +63,9 @@ import {
 // Retrieve Google Maps Platform API key
 const API_KEY =
   process.env.GOOGLE_MAPS_PLATFORM_KEY ||
+  (process.env as any).MAPS_API_KEY ||
   (import.meta as any).env?.VITE_GOOGLE_MAPS_PLATFORM_KEY ||
+  (import.meta as any).env?.VITE_MAPS_API_KEY ||
   (globalThis as any).GOOGLE_MAPS_PLATFORM_KEY ||
   '';
 
@@ -340,14 +343,34 @@ export default function LiveMonitoring({
     return saved ? JSON.parse(saved) : [];
   });
 
+  const reportedBreachesRef = useRef<Set<string>>(new Set());
+
   // --- Driver Summary Dashboard Date Filters ---
-  const [driverFilterStart, setDriverFilterStart] = useState<string>('2026-07-01');
-  const [driverFilterEnd, setDriverFilterEnd] = useState<string>('2026-07-31');
+  const [driverFilterStart, setDriverFilterStart] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(1);
+    return d.toISOString().slice(0, 10);
+  });
+  const [driverFilterEnd, setDriverFilterEnd] = useState<string>(() => new Date().toISOString().slice(0, 10));
 
   // Add text to the live activity terminal
   const logToTerminal = (message: string) => {
-    const timeString = new Date().toLocaleTimeString();
-    setTerminalLogs(prev => [`[${timeString}] ${message}`, ...prev.slice(0, 19)]);
+    const timeString = new Date().toLocaleTimeString('en-GB', {
+      timeZone: 'Africa/Lusaka',
+      hour12: true,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+    setTerminalLogs(prev => {
+      if (prev.length > 0) {
+        const lastMsg = prev[0].replace(/^\[.*?\]\s*/, '');
+        if (lastMsg === message) {
+          return prev;
+        }
+      }
+      return [`[${timeString}] ${message}`, ...prev.slice(0, 19)];
+    });
   };
 
   const triggerSafetyAlert = (zoneName: string, workerName: string, type: string, severity: 'medium' | 'high' | 'critical') => {
@@ -634,28 +657,25 @@ export default function LiveMonitoring({
 
   // Setup socket connection and listeners
   useEffect(() => {
-    const socketUrl = window.location.origin;
-    const socket = io(socketUrl, {
-      transports: ['websocket', 'polling']
-    });
+    const socket = socketService.connect();
     socketRef.current = socket;
 
-    socket.on('connect', () => {
+    const onConnect = () => {
       setSocketConnected(true);
       logToTerminal('Connected to ERP Live WebSocket Gateway server.');
-    });
+    };
 
-    socket.on('disconnect', () => {
+    const onDisconnect = () => {
       setSocketConnected(false);
       logToTerminal('Disconnected from ERP Live WebSocket Gateway. Reconnecting...');
-    });
+    };
 
-    socket.on('projects_weather_update', (updatedProjects: Project[]) => {
+    const onProjectsWeather = (updatedProjects: Project[]) => {
       logToTerminal('Received live geospatial weather update for projects.');
       if (onRefreshState) onRefreshState();
-    });
+    };
 
-    socket.on('vehicle_update', (updatedLog: LogbookEntry) => {
+    const onVehicleUpdate = (updatedLog: LogbookEntry) => {
       logToTerminal(`Transit telemetry updated: ${updatedLog.vehicle} - ${updatedLog.route || 'In Transit'}`);
       setActiveTransits(prev => {
         const index = prev.findIndex(item => item.id === updatedLog.id);
@@ -667,9 +687,9 @@ export default function LiveMonitoring({
         return [...prev, updatedLog];
       });
       if (onRefreshState) onRefreshState();
-    });
+    };
 
-    socket.on('vehicle_tracking_started', (updatedLog: LogbookEntry) => {
+    const onVehicleStarted = (updatedLog: LogbookEntry) => {
       logToTerminal(`🎯 LIVE TRACKING STARTED: ${updatedLog.vehicle} assigned to ${updatedLog.driver}`);
       setActiveTransits(prev => {
         if (!prev.some(item => item.id === updatedLog.id)) {
@@ -678,24 +698,38 @@ export default function LiveMonitoring({
         return prev;
       });
       if (onRefreshState) onRefreshState();
-    });
+    };
 
-    socket.on('vehicle_tracking_stopped', (updatedLog: LogbookEntry) => {
+    const onVehicleStopped = (updatedLog: LogbookEntry) => {
       logToTerminal(`🛑 LIVE TRACKING STOPPED: ${updatedLog.vehicle} completed transit run.`);
       setActiveTransits(prev => prev.filter(item => item.id !== updatedLog.id));
       if (onRefreshState) onRefreshState();
-    });
+    };
 
-    socket.on('weather_alert', (data: { projectId: string; projectTitle: string; alert: SystemNotification }) => {
+    const onWeatherAlert = (data: { projectId: string; projectTitle: string; alert: SystemNotification }) => {
       logToTerminal(`⚠️ CRITICAL WEATHER RISK ALERT: ${data.projectTitle} - Approaching storm!`);
       setWeatherAlerts(prev => [data.alert, ...prev.slice(0, 9)]);
-    });
+    };
+
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('projects_weather_update', onProjectsWeather);
+    socket.on('vehicle_update', onVehicleUpdate);
+    socket.on('vehicle_tracking_started', onVehicleStarted);
+    socket.on('vehicle_tracking_stopped', onVehicleStopped);
+    socket.on('weather_alert', onWeatherAlert);
 
     fetchAllWeather();
     logToTerminal('Monitoring system initialized. Listening for real-time sensory feeds...');
 
     return () => {
-      socket.disconnect();
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('projects_weather_update', onProjectsWeather);
+      socket.off('vehicle_update', onVehicleUpdate);
+      socket.off('vehicle_tracking_started', onVehicleStarted);
+      socket.off('vehicle_tracking_stopped', onVehicleStopped);
+      socket.off('weather_alert', onWeatherAlert);
     };
   }, []);
 
@@ -871,16 +905,13 @@ export default function LiveMonitoring({
         activeVehicles.forEach(vehicle => {
           const dist = calculateDistanceInKm(vehicle.lat, vehicle.lng, fence.centerLat, fence.centerLng);
           if (dist > fence.radius) {
-            const alertMsg = `GEOFENCE BREACH: Vehicle ${vehicle.plate} (${vehicle.driver}) exited the defined site perimeter for "${fence.projectTitle}"! Current Distance: ${dist} km (Radius limit: ${fence.radius} km)`;
-            
-            // Check if alert already exists to prevent duplication
-            setGeofenceAlerts(prev => {
-              if (prev.some(a => a.includes(vehicle.plate) && a.includes(fence.projectTitle))) {
-                return prev;
-              }
+            const breachKey = `${vehicle.plate}-${fence.projectTitle}`;
+            if (!reportedBreachesRef.current.has(breachKey)) {
+              reportedBreachesRef.current.add(breachKey);
+              const alertMsg = `GEOFENCE BREACH: Vehicle ${vehicle.plate} (${vehicle.driver}) exited the defined site perimeter for "${fence.projectTitle}"! Current Distance: ${dist} km (Radius limit: ${fence.radius} km)`;
               logToTerminal(`🚨 ${alertMsg}`);
-              return [alertMsg, ...prev.slice(0, 9)];
-            });
+              setGeofenceAlerts(prev => [alertMsg, ...prev.slice(0, 9)]);
+            }
           }
         });
       });
@@ -1347,7 +1378,13 @@ export default function LiveMonitoring({
                   <div className="space-y-1">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Selected District</span>
                     <span className="text-lg font-black text-slate-900 dark:text-white block">{selectedCity} Hub</span>
-                    <span className="text-[10px] text-slate-400 block font-mono">Synced {new Date(weatherMap[selectedCity].timestamp).toLocaleTimeString()}</span>
+                    <span className="text-[10px] text-slate-400 block font-mono">
+                      Synced {new Date(weatherMap[selectedCity].timestamp).toLocaleString('en-GB', {
+                        timeZone: 'Africa/Lusaka',
+                        dateStyle: 'short',
+                        timeStyle: 'medium'
+                      })}
+                    </span>
                   </div>
 
                   <div className="space-y-1 bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200/50 dark:border-slate-700">

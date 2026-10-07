@@ -232,8 +232,8 @@ const BiddedProjects = () => {
                           clickable
                           onClick={() => navigate('/tenders')}
                           className={
-                            linkedTender.status === 'pending_approval' || linkedTender.status === 'pending'
-                              ? 'bg-amber-100 text-amber-700 border border-amber-300 animate-pulse font-bold'
+                            linkedTender.status === 'pending_approval'
+                              ? 'bg-amber-100 text-amber-700 border border-amber-300 font-bold'
                               : linkedTender.status === 'approved'
                               ? 'bg-emerald-100 text-emerald-700 border border-emerald-300 font-bold'
                               : 'bg-slate-100 text-slate-700 border border-slate-300'

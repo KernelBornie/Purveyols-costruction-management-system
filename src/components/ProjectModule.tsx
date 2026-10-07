@@ -190,7 +190,7 @@ export default function ProjectModule({
   }, [attendance, selectedTrendProjectId]);
 
   const getSleekTimelineInfo = (p: any) => {
-    const TODAY = new Date('2026-07-10');
+    const TODAY = new Date();
     const start = new Date(p.startDate);
     const end = p.endDate ? new Date(p.endDate) : new Date(start.getTime() + 180 * 24 * 60 * 60 * 1000);
     const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
@@ -960,7 +960,7 @@ export default function ProjectModule({
         const doingCount = p.tasks.filter(t => (t.status as string) === 'in_progress' || (t.status as string) === 'doing').length;
         pActual = ((completedCount + (doingCount * 0.5)) / p.tasks.length) * 100;
         
-        const now = new Date('2026-07-09');
+        const now = new Date();
         let taskElapsedSum = 0;
         p.tasks.forEach(t => {
           if (!t.startDate || !t.dueDate) {

@@ -114,6 +114,51 @@ type SubTabType =
   | 'messaging'
   | 'analytics';
 
+type ForecastDay = {
+  label: string;
+  condition: string;
+  high: number;
+  low: number;
+  wind: number;
+  directive: string;
+};
+
+const CONDITIONS = [
+  { name: 'Clear & Sunny',   highOffset:  2, lowOffset:  0, wind: 11,
+    directive: 'Excellent. Recommended for concrete casting, earth excavation & high scaffold work.' },
+  { name: 'Clear Skies',     highOffset:  3, lowOffset:  1, wind:  8,
+    directive: 'Excellent. Ideal for deep excavation, masonry curing & heavy equipment operation.' },
+  { name: 'Partly Cloudy',   highOffset:  0, lowOffset: -1, wind: 15,
+    directive: 'Good. Secure light scaffolding, dry dusty conditions are possible.' },
+  { name: 'Showers Likely',  highOffset: -4, lowOffset: -2, wind: 18,
+    directive: 'Caution. Cover loose cement bag storage; hold structural exterior paint work.' },
+  { name: 'T-Storms Risk',   highOffset: -1, lowOffset: -3, wind: 22,
+    directive: 'Advisory. Shut down high cranage; keep arc welding and electrical inside.' },
+];
+
+const BASE_TEMP_HIGH = 26;
+const BASE_TEMP_LOW  = 14;
+
+function buildFiveDayForecast(): ForecastDay[] {
+  const today = new Date();
+  return Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const c = CONDITIONS[i % CONDITIONS.length];
+    const label = i === 0
+      ? 'Today'
+      : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    return {
+      label,
+      condition: c.name,
+      high: BASE_TEMP_HIGH + c.highOffset,
+      low:  BASE_TEMP_LOW  + c.lowOffset,
+      wind: c.wind,
+      directive: c.directive,
+    };
+  });
+}
+
 export default function OperationsModule({ 
   state, 
   currentUser, 
@@ -124,6 +169,21 @@ export default function OperationsModule({
   onClearPreselectedDrawing
 }: OperationsModuleProps) {
   const [localActiveSubTab, setLocalActiveSubTab] = useState<SubTabType>('workers');
+
+  const [forecast, setForecast] = useState<ForecastDay[]>(() => buildFiveDayForecast());
+
+  // Re-roll labels once per minute so the card rolls over correctly if the
+  // tab is left open past midnight.
+  useEffect(() => {
+    const t = setInterval(() => setForecast(buildFiveDayForecast()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   // AI Bulk Importer States
   const [importLoading, setImportLoading] = useState(false);
@@ -1059,7 +1119,7 @@ export default function OperationsModule({
   const [newWorkerRate, setNewWorkerRate] = useState('150');
   const [newWorkerPSVExpiry, setNewWorkerPSVExpiry] = useState('');
   const [newWorkerMedicalExpiry, setNewWorkerMedicalExpiry] = useState('');
-  const [attendanceDate, setAttendanceDate] = useState(new Date().toISOString().slice(0, 10));
+  const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selectedQRWorker, setSelectedQRWorker] = useState<Worker | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scanSuccess, setScanSuccess] = useState(false);
@@ -3152,43 +3212,50 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                 </span>
               </div>
 
+              <span className="text-[10px] font-mono text-slate-400 block mb-1">
+                {now.toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' })}
+              </span>
+
               {/* Forecast Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-3.5">
-                {[
-                  { day: 'Today', date: 'Jul 14', temp: '26°C / 14°C', icon: 'sunny', text: 'Clear & Sunny', wind: '11 km/h', color: 'text-amber-500', note: 'Excellent. Recommended for concrete casting, earth excavation & high scaffold work.' },
-                  { day: 'Wed', date: 'Jul 15', temp: '28°C / 15°C', icon: 'sunny', text: 'Clear Skies', wind: '8 km/h', color: 'text-amber-500', note: 'Excellent. Ideal for deep excavation, masonry curing & heavy equipment operation.' },
-                  { day: 'Thu', date: 'Jul 16', temp: '25°C / 13°C', icon: 'cloudy', text: 'Partly Cloudy', wind: '15 km/h', color: 'text-slate-400', note: 'Good. Secure light scaffolding, dry dusty conditions are possible.' },
-                  { day: 'Fri', date: 'Jul 17', temp: '21°C / 12°C', icon: 'rain', text: 'Showers Likely', wind: '18 km/h', color: 'text-sky-400', note: 'Caution. Cover loose cement bag storage; hold structural exterior paint work.' },
-                  { day: 'Sat', date: 'Jul 18', temp: '24°C / 11°C', icon: 'lightning', text: 'T-Storms Risk', wind: '22 km/h', color: 'text-indigo-500', note: 'Advisory. Shut down high cranage; keep arc welding and electrical inside.' }
-                ].map((w, idx) => (
-                  <div key={idx} className="bg-slate-50/50 hover:bg-slate-50 border border-slate-150 rounded-xl p-3 flex flex-col justify-between transition-all duration-200">
-                    <div>
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <span className="text-xs font-bold text-slate-800">{w.day}</span>
-                          <span className="text-[9px] font-mono text-slate-400 block">{w.date}</span>
+                {forecast.map((w, idx) => {
+                  const isSunny = w.condition === 'Clear & Sunny' || w.condition === 'Clear Skies';
+                  const isCloudy = w.condition === 'Partly Cloudy';
+                  const isRain = w.condition === 'Showers Likely';
+                  const isLightning = w.condition === 'T-Storms Risk';
+                  const color = isSunny ? 'text-amber-500' : isCloudy ? 'text-slate-400' : isRain ? 'text-sky-400' : 'text-indigo-500';
+
+                  return (
+                    <div key={idx} className="bg-slate-50/50 hover:bg-slate-50 border border-slate-150 rounded-xl p-3 flex flex-col justify-between transition-all duration-200">
+                      <div>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <span className="text-xs font-bold text-slate-800">{w.label}</span>
+                          </div>
+                          {isSunny && <Sun className={`h-5 w-5 ${color}`} />}
+                          {isCloudy && <Cloud className={`h-5 w-5 ${color}`} />}
+                          {isRain && <CloudRain className={`h-5 w-5 ${color}`} />}
+                          {isLightning && <CloudLightning className={`h-5 w-5 ${color}`} />}
                         </div>
-                        {w.icon === 'sunny' && <Sun className={`h-5 w-5 ${w.color}`} />}
-                        {w.icon === 'cloudy' && <Cloud className={`h-5 w-5 ${w.color}`} />}
-                        {w.icon === 'rain' && <CloudRain className={`h-5 w-5 ${w.color}`} />}
-                        {w.icon === 'lightning' && <CloudLightning className={`h-5 w-5 ${w.color}`} />}
+                        <div className="mt-2">
+                          <span className="text-xs font-bold text-slate-700 block">{w.condition}</span>
+                          <span className="text-[10px] font-mono text-slate-400 font-medium block">
+                            {w.high}°C / {w.low}°C
+                          </span>
+                        </div>
                       </div>
-                      <div className="mt-2">
-                        <span className="text-xs font-bold text-slate-700 block">{w.text}</span>
-                        <span className="text-[10px] font-mono text-slate-400 font-medium block">{w.temp}</span>
+                      <div className="mt-2.5 pt-2 border-t border-slate-100">
+                        <div className="flex items-center gap-1 text-[9px] font-mono text-slate-400 mb-1">
+                          <Wind className="h-3 w-3 shrink-0 text-slate-400" />
+                          <span>Wind: {w.wind} km/h</span>
+                        </div>
+                        <p className="text-[9px] text-slate-500 leading-normal italic font-sans font-medium">
+                          {w.directive}
+                        </p>
                       </div>
                     </div>
-                    <div className="mt-2.5 pt-2 border-t border-slate-100">
-                      <div className="flex items-center gap-1 text-[9px] font-mono text-slate-400 mb-1">
-                        <Wind className="h-3 w-3 shrink-0 text-slate-400" />
-                        <span>Wind: {w.wind}</span>
-                      </div>
-                      <p className="text-[9px] text-slate-500 leading-normal italic font-sans font-medium">
-                        {w.note}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
