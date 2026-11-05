@@ -65,26 +65,26 @@ import {
 const CompanyHeader = ({ company }: { company: any }) => {
   if (!company) return null;
   return (
-    <div id="global-company-header" className="w-full text-red-600 border-b-2 border-red-600 pb-4 mb-6 print-header flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div className="flex items-center gap-4">
+    <div id="global-company-header" className="w-full text-red-600 border-b-2 border-red-600 pb-4 mb-6 print-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {company.logo && (
           <img 
             src={company.logo} 
             alt="Company Logo" 
-            className="h-16 w-16 object-contain rounded-lg border border-red-200 p-1 bg-white"
+            className="h-12 w-12 sm:h-16 sm:w-16 object-contain rounded-lg border border-red-200 p-1 bg-white shrink-0"
             onError={(e: any) => { e.target.style.display = 'none'; }}
           />
         )}
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-wider uppercase leading-none text-red-600">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-wider uppercase leading-tight text-red-600 truncate">
             {company.name}
           </h1>
-          <p className="text-xs font-bold tracking-widest uppercase mt-1 text-red-500">
+          <p className="text-[10px] sm:text-xs font-bold tracking-widest uppercase mt-0.5 sm:mt-1 text-red-500 truncate">
             Building and Civil Contractors
           </p>
         </div>
       </div>
-      <div className="text-center sm:text-right text-xs space-y-0.5 max-w-sm flex flex-col items-center sm:items-end">
+      <div className="text-left sm:text-right text-xs space-y-0.5 w-full sm:w-auto max-w-full sm:max-w-sm flex flex-col items-start sm:items-end shrink-0">
         <p className="font-semibold text-red-600">{company.address}</p>
         <p className="text-red-500"><strong>Tel:</strong> {company.phone}</p>
         <p className="text-red-500"><strong>Email:</strong> {company.email}</p>
@@ -176,11 +176,13 @@ export default function App() {
 
   // Apply font size globally
   useEffect(() => {
-    let pxSize = '12px';
+    let pxSize = '15px';
     if (fontSize === 'small') {
-      pxSize = '11px';
+      pxSize = '13.5px';
     } else if (fontSize === 'large') {
-      pxSize = '14px';
+      pxSize = '17px';
+    } else if (fontSize === 'extra-large' || fontSize === 'xl') {
+      pxSize = '18.5px';
     }
     document.documentElement.style.setProperty('font-size', pxSize, 'important');
     localStorage.setItem('purveyols_fontsize', fontSize);
@@ -1470,7 +1472,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={currentUser ? <Navigate to="/" replace /> : <Login users={state.users} onLogin={handleLogin} />} />
       <Route path="/*" element={currentUser ? (
-        <div className="flex h-screen bg-slate-50 font-sans overflow-hidden">
+        <div className="flex h-screen w-screen max-w-full bg-slate-50 font-sans overflow-hidden">
           <Sidebar
             currentTab={currentTab}
             setCurrentTab={setCurrentTab}
@@ -1482,27 +1484,27 @@ export default function App() {
             onClose={() => setSidebarOpen(false)}
             onShowShortcuts={() => setShowShortcutsModal(true)}
           />
-          <div className="flex-1 flex flex-col h-screen overflow-hidden">
+          <div className="flex-1 flex flex-col h-screen min-w-0 max-w-full overflow-hidden">
             {isOffline && (
-              <div className="bg-amber-600 text-white text-xs px-8 py-2.5 flex items-center justify-between font-sans font-medium shrink-0 shadow-md z-50">
+              <div className="bg-amber-600 text-white text-xs px-4 sm:px-8 py-2.5 flex items-center justify-between font-sans font-medium shrink-0 shadow-md z-50">
                 <div className="flex items-center space-x-2.5">
-                  <WifiOff className="h-4 w-4 animate-bounce" />
-                  <span><strong>STANDALONE OFFLINE MODE Active</strong> — Central ERP Server is unreachable. Your ledger adjustments, field logs, safety audits, and subcontracts are stored in encrypted browser memory and will auto-synchronize.</span>
+                  <WifiOff className="h-4 w-4 animate-bounce shrink-0" />
+                  <span className="line-clamp-1 sm:line-clamp-none"><strong>STANDALONE OFFLINE MODE Active</strong> — Central ERP Server is unreachable. Your records are saved in local encrypted cache.</span>
                 </div>
-                <button onClick={() => fetchState()} className="bg-white hover:bg-slate-100 text-amber-900 font-bold py-1 px-3 rounded text-[10px] uppercase transition-all shadow-sm">Reconnect ERP</button>
+                <button onClick={() => fetchState()} className="bg-white hover:bg-slate-100 text-amber-900 font-bold py-1 px-3 rounded text-[10px] uppercase transition-all shadow-sm shrink-0 ml-2">Reconnect ERP</button>
               </div>
             )}
             {showSyncSuccess && (
-              <div className="bg-emerald-600 text-white text-xs px-8 py-2.5 flex items-center justify-between font-sans font-medium shrink-0 shadow-md z-50">
+              <div className="bg-emerald-600 text-white text-xs px-4 sm:px-8 py-2.5 flex items-center justify-between font-sans font-medium shrink-0 shadow-md z-50">
                 <div className="flex items-center space-x-2.5">
-                  <Wifi className="h-4 w-4 animate-pulse" />
+                  <Wifi className="h-4 w-4 animate-pulse shrink-0" />
                   <span><strong>ERP CONNECTION RESTORED</strong> — Standalone local states have successfully synchronized with the central server ledger.</span>
                 </div>
               </div>
             )}
 
             {showBackupPrompt && (
-              <div className="fixed bottom-6 right-6 max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-5 z-[9999] animate-bounce-short">
+              <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-5 z-[9999] animate-bounce-short">
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-sky-50 dark:bg-sky-950/50 rounded-lg text-sky-500 shrink-0">
                     <Database className="h-5 w-5" />
@@ -1531,18 +1533,18 @@ export default function App() {
                 </div>
               </div>
             )}
-            <header className="bg-white border-b border-slate-150 py-4 px-4 md:px-8 flex justify-between items-center shrink-0">
-              <div className="flex items-center space-x-3">
-                <button className="md:hidden p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors" onClick={() => setSidebarOpen(true)} aria-label="Toggle sidebar">
-                  <Menu className="h-6 w-6" />
+            <header className="bg-white border-b border-slate-150 py-2.5 sm:py-3.5 px-3 sm:px-4 md:px-6 lg:px-8 flex justify-between items-center shrink-0 w-full min-w-0 gap-2">
+              <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+                <button className="md:hidden p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors shrink-0" onClick={() => setSidebarOpen(true)} aria-label="Toggle sidebar">
+                  <Menu className="h-5 w-5" />
                 </button>
-                <div className="flex items-center space-x-2">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block font-sans">Active Dossier Workspace</span>
-                  <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-700 font-bold font-mono px-2 py-0.5 rounded-md">{currentTab.toUpperCase()}</span>
+                <div className="flex items-center space-x-1.5 sm:space-x-2 min-w-0">
+                  <span className="hidden lg:inline text-xs font-bold text-slate-400 uppercase tracking-widest font-sans truncate">Active Dossier Workspace</span>
+                  <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-700 font-bold font-mono px-2 py-0.5 rounded-md truncate max-w-[130px] sm:max-w-none">{currentTab.toUpperCase().replace(/_/g, ' ')}</span>
                 </div>
               </div>
-              <div className="flex items-center space-x-6">
-                <div className="hidden sm:flex items-center space-x-2 bg-emerald-50 text-emerald-800 border border-emerald-100 px-3 py-1.5 rounded-xl text-xs font-mono font-bold">
+              <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-3 shrink-0">
+                <div className="hidden xl:flex items-center space-x-2 bg-emerald-50 text-emerald-800 border border-emerald-100 px-3 py-1.5 rounded-xl text-xs font-mono font-bold">
                   <span className="h-2 w-2 bg-emerald-500 rounded-full"></span>
                   <span>Treasury: {new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(state.cashBalance)}</span>
                 </div>
@@ -1554,7 +1556,7 @@ export default function App() {
                   >
                     <Bell className="h-5 w-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" />
                     {notificationsCount > 0 && (
-                      <span className="absolute top-1.5 right-1.5 bg-rose-500 text-white font-black text-[9px] rounded-full h-4 w-4 flex items-center justify-center animate-bounce">
+                      <span className="absolute top-1 right-1 bg-rose-500 text-white font-black text-[9px] rounded-full h-4 w-4 flex items-center justify-center animate-bounce">
                         {notificationsCount}
                       </span>
                     )}
@@ -1566,7 +1568,7 @@ export default function App() {
                       <div className="fixed inset-0 z-40" onClick={() => setShowNotificationsDropdown(false)} />
                       
                       {/* Dropdown Card */}
-                      <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl py-3.5 z-50 animate-scale-up-right">
+                      <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl py-3.5 z-50 animate-scale-up-right">
                         <div className="px-4 pb-2.5 mb-2 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                           <span className="text-xs font-extrabold uppercase tracking-widest text-slate-800 dark:text-slate-200">Alerts Hub</span>
                           {notificationsCount > 0 && (
@@ -1627,11 +1629,11 @@ export default function App() {
                 {/* Offline Cache Export Backup Button */}
                 <button
                   onClick={handleExportOfflineBackup}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 transition-colors rounded-xl font-bold text-[10px] uppercase tracking-wider cursor-pointer"
+                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 transition-colors rounded-xl font-bold text-[10px] uppercase tracking-wider cursor-pointer"
                   title="Export Offline Cache Backup"
                 >
-                  <Download className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span className="hidden md:inline">Export Cache</span>
+                  <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden lg:inline">Export Cache</span>
                 </button>
                 {/* Theme Toggle Button */}
                 <button
@@ -1642,21 +1644,21 @@ export default function App() {
                       handleUpdateUser({ ...currentUser, theme: nextTheme });
                     }
                   }}
-                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 sm:p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
                 >
-                  {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-amber-500" />}
+                  {theme === 'light' ? <Moon className="h-4 w-4 sm:h-5 sm:w-5" /> : <Sun className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />}
                 </button>
-                <div className="flex items-center space-x-2.5">
-                  <div className="p-2 bg-sky-50 text-sky-700 rounded-xl"><User className="h-4 w-4" /></div>
-                  <div className="text-left leading-none">
-                    <span className="font-bold text-slate-800 text-xs block">{currentUser.name}</span>
-                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block mt-0.5">{currentUser.role}</span>
+                <div className="flex items-center space-x-1.5 sm:space-x-2">
+                  <div className="p-1.5 bg-sky-50 text-sky-700 rounded-xl shrink-0"><User className="h-4 w-4" /></div>
+                  <div className="hidden sm:block text-left leading-none max-w-[90px] md:max-w-[130px]">
+                    <span className="font-bold text-slate-800 text-xs block truncate">{currentUser.name}</span>
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block mt-0.5 truncate">{currentUser.role}</span>
                   </div>
                 </div>
               </div>
             </header>
-            <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-slate-50/50 print:bg-white print:p-0 print:overflow-visible">
+            <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6 lg:p-8 min-w-0 w-full max-w-full bg-slate-50/50 print:bg-white print:p-0 print:overflow-visible">
               <CompanyHeader company={state.company} />
               {currentTab === 'dashboard' && <Dashboard state={state} currentUser={currentUser} onNavigate={setCurrentTab} onMarkNotificationsRead={handleMarkNotificationsRead} onUpdateProject={handleUpdateProject} onRefreshState={fetchState} />}
               {currentTab === 'video_conferencing' && <VideoConferencing state={state} currentUser={currentUser} onRefreshState={fetchState} />}

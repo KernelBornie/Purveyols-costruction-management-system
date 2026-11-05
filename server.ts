@@ -5407,24 +5407,30 @@ app.post('/api/tenders/:id/convert-to-project', (req, res) => {
   res.json({ success: true, project: newProject, state: db });
 });
 
-// API: Real-time currency exchange rate (ZMW/USD)
+// API: Real-time currency exchange rate (ZMW/USD) with reliable fallback cache
+let lastKnownLiveZmwRate = 20.37;
+let lastExchangeRateFetch = Date.now();
+
 app.get('/api/exchange-rate', async (req, res) => {
   try {
-    const response = await fetch('https://open.er-api.com/v6/latest/USD');
-    if (!response.ok) {
-      throw new Error(`Open Exchange Rate API failed with status ${response.status}`);
+    const response = await fetch('https://open.er-api.com/v6/latest/USD', {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const zmwRate = data?.rates?.ZMW;
+      if (zmwRate && typeof zmwRate === 'number' && zmwRate > 0) {
+        lastKnownLiveZmwRate = Number(zmwRate);
+        lastExchangeRateFetch = Date.now();
+        console.log(`[Exchange Rate Engine] Successfully fetched live USD to ZMW rate: ${zmwRate}`);
+        return res.json({ rate: zmwRate, live: true, timestamp: new Date().toISOString() });
+      }
     }
-    const data = await response.json();
-    const zmwRate = data?.rates?.ZMW;
-    if (zmwRate) {
-      console.log(`[Exchange Rate Engine] Successfully fetched real-time USD to ZMW rate: ${zmwRate}`);
-      return res.json({ rate: zmwRate });
-    }
-    throw new Error('ZMW rate not found in payload');
+    throw new Error(`Open Exchange Rate API returned status ${response.status}`);
   } catch (err: any) {
-    console.error(`[Exchange Rate Engine] Error fetching real-time exchange rate:`, err?.message || err);
-    // Fallback to a realistic rate (approx 27.5 ZMW to 1 USD)
-    res.json({ rate: 27.5, fallback: true });
+    console.error(`[Exchange Rate Engine] Error fetching real-time exchange rate, using cached rate:`, err?.message || err);
+    // Fallback to last known live rate
+    res.json({ rate: lastKnownLiveZmwRate, live: false, cached: true, timestamp: new Date(lastExchangeRateFetch).toISOString() });
   }
 });
 
@@ -5749,11 +5755,10 @@ async function startServer() {
     (typeof __filename !== 'undefined' && __filename.includes('server.cjs')) || 
     (typeof __dirname !== 'undefined' && __dirname.includes('dist'));
   if (!isProd) {
-    const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: isHmrDisabled ? false : { server: httpServer }
+        hmr: false
       },
       appType: 'spa'
     });

@@ -346,67 +346,33 @@ input, select, textarea {
   box-sizing: border-box;
 }
 
-/* ====== GLOBAL TABLE SCROLL FIX (applied to all tables on screens) ====== */
+/* ====== RESPONSIVE TABLE & CONTAINER SCROLL NORMALIZATION ====== */
 @media screen {
-  table {
+  .table-responsive,
+  .table-container {
     display: block;
-    overflow-x: auto;
-    white-space: nowrap;
     width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
-/* ====== GLOBAL FONT SIZE ====== */
+/* Ensure images, SVGs, canvases never overflow parent containers */
+img, svg, canvas, video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Smooth scrolling and prevent body horizontal scrolling */
 html {
-  font-size: 12px !important;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
 }
+
 body {
-  font-size: 1rem !important;
-}
-* {
-  font-size: inherit !important;
-}
-@media (min-width: 768px) {
-  html {
-  }
-}
-
-
-/* Force MUI components to inherit the global font size */
-.MuiTypography-root,
-.MuiButton-root,
-.MuiTableCell-root,
-.MuiInputBase-root,
-.MuiFormLabel-root,
-.MuiTab-root,
-.MuiChip-root,
-.MuiAlert-root,
-.MuiPaper-root,
-.MuiCard-root,
-.MuiList-root,
-.MuiMenuItem-root,
-.MuiSelect-root,
-.MuiMenuItem-root,
-.MuiDialog-root,
-.MuiDialogTitle-root,
-.MuiDialogContent-root,
-.MuiDialogActions-root,
-.MuiSnackbar-root,
-.MuiTooltip-root,
-.MuiBadge-root,
-.MuiAvatar-root,
-.MuiIconButton-root {
-}
-
-
-/* Force ALL MUI components to inherit global font size */
-[class*="Mui"] {
-}
-
-
-/* Force ALL MUI components to inherit global font size */
-[class*="Mui"] {
-  font-size: inherit !important;
+  overflow-x: hidden;
+  min-width: 320px;
 }
 
 /* ==========================================================================

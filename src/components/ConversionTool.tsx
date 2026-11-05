@@ -1,5 +1,5 @@
 // src/components/ConversionTool.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Paper, Typography, Box, Tabs, Tab, TextField,
   Button, MenuItem, Table, TableBody, TableCell, TableContainer,
@@ -204,38 +204,38 @@ export const conversionOptions: ConversionOption[] = [
 export default function ConversionTool() {
   const [activeTab, setActiveTab] = useState(0);
 
-  // ----- Concrete state -----
-  const [concreteLen, setConcreteLen] = useState(10);
-  const [concreteWid, setConcreteWid] = useState(10);
+  // ----- Concrete state (starts from zero for clean initial budget) -----
+  const [concreteLen, setConcreteLen] = useState(0);
+  const [concreteWid, setConcreteWid] = useState(0);
   const [concreteDepth, setConcreteDepth] = useState(0.15);
   const [concreteMix, setConcreteMix] = useState('1:2:4');
   const [concreteBagSize, setConcreteBagSize] = useState(50);
-  const [concreteQty, setConcreteQty] = useState(1);
+  const [concreteQty, setConcreteQty] = useState(0);
 
-  // ----- Steel state -----
+  // ----- Steel state (starts from zero) -----
   const [steelDia, setSteelDia] = useState(12);
   const [steelLen, setSteelLen] = useState(12);
-  const [steelQty, setSteelQty] = useState(24);
+  const [steelQty, setSteelQty] = useState(0);
 
-  // ----- Bricks state -----
-  const [brickLength, setBrickLength] = useState(25);
-  const [brickHeight, setBrickHeight] = useState(3);
+  // ----- Bricks state (starts from zero) -----
+  const [brickLength, setBrickLength] = useState(0);
+  const [brickHeight, setBrickHeight] = useState(0);
   const [brickWaste, setBrickWaste] = useState(10);
 
-  // ----- Improved CAD Scale state -----
+  // ----- Improved CAD Scale state (starts from zero) -----
   const [cadSheetSize, setCadSheetSize] = useState('A3');
   const [cadCustomScale, setCadCustomScale] = useState(100);
-  const [cadDrawingVal, setCadDrawingVal] = useState(15);
+  const [cadDrawingVal, setCadDrawingVal] = useState(0);
   const [cadDrawingWidth, setCadDrawingWidth] = useState(420);
   const [cadDrawingHeight, setCadDrawingHeight] = useState(297);
   const [cadSlabThickness, setCadSlabThickness] = useState(0.15);
   const [cadWallHeight, setCadWallHeight] = useState(3.0);
-  const [cadPolygonPoints, setCadPolygonPoints] = useState('20,20 220,20 220,170 20,170');
+  const [cadPolygonPoints, setCadPolygonPoints] = useState('');
   
-  // ----- CAD Rebar state -----
+  // ----- CAD Rebar state (starts from zero) -----
   const [cadRebarDia, setCadRebarDia] = useState(10);
   const [cadRebarTotalLength, setCadRebarTotalLength] = useState(12.0);
-  const [cadRebarQty, setCadRebarQty] = useState(10);
+  const [cadRebarQty, setCadRebarQty] = useState(0);
   const [cadMode, setCadMode] = useState('sheet');
   
   // ----- Dynamic standard selectors -----
@@ -368,109 +368,109 @@ export default function ConversionTool() {
     triggerRefAlert(`Successfully applied standard SABS 920 rebar diameter "Y${dia}" to CAD rebar calculator!`);
   };
   
-  // ----- Plaster & Screed state -----
-  const [plasterWallArea, setPlasterWallArea] = useState(80);
+  // ----- Plaster & Screed state (starts from zero) -----
+  const [plasterWallArea, setPlasterWallArea] = useState(0);
   const [plasterThick, setPlasterThick] = useState(15);
   const [plasterRatio, setPlasterRatio] = useState('1:4');
-  const [screedFloorArea, setScreedFloorArea] = useState(50);
+  const [screedFloorArea, setScreedFloorArea] = useState(0);
   const [screedThick, setScreedThick] = useState(30);
   const [screedRatio, setScreedRatio] = useState('1:3');
 
-  // ----- Boundary Wall state -----
-  const [boundaryLength, setBoundaryLength] = useState(120);
-  const [boundaryHeight, setBoundaryHeight] = useState(2.4);
+  // ----- Boundary Wall state (starts from zero) -----
+  const [boundaryLength, setBoundaryLength] = useState(0);
+  const [boundaryHeight, setBoundaryHeight] = useState(0);
   const [blockSize, setBlockSize] = useState('6inch');
   const [boundaryPillarSpacing, setBoundaryPillarSpacing] = useState(3.0);
   const [includeFoundationBeam, setIncludeFoundationBeam] = useState(true);
   const [includeRingBeam, setIncludeRingBeam] = useState(true);
 
-  // ----- Septic & Soakaway state -----
-  const [septicOccupants, setSepticOccupants] = useState(8);
+  // ----- Septic & Soakaway state (starts from zero) -----
+  const [septicOccupants, setSepticOccupants] = useState(0);
   const [septicSoilType, setSepticSoilType] = useState('laterite');
   const [soakawayTrenchCount, setSoakawayTrenchCount] = useState(2);
 
-  // ----- Water Tank Stand state -----
-  const [tankCapacity, setTankCapacity] = useState(5000);
-  const [standHeight, setStandHeight] = useState(3.0);
+  // ----- Water Tank Stand state (starts from zero) -----
+  const [tankCapacity, setTankCapacity] = useState(0);
+  const [standHeight, setStandHeight] = useState(0);
   const [steelType, setSteelType] = useState('equalangle');
 
-  // ----- Roofing state -----
-  const [roofLen, setRoofLen] = useState(15);
-  const [roofWid, setRoofWid] = useState(8);
+  // ----- Roofing state (starts from zero) -----
+  const [roofLen, setRoofLen] = useState(0);
+  const [roofWid, setRoofWid] = useState(0);
   const [roofPitch, setRoofPitch] = useState(18);
 
-  // ----- Excavation state -----
-  const [excavLen, setExcavLen] = useState(20);
-  const [excavWid, setExcavWid] = useState(5);
-  const [excavDepth, setExcavDepth] = useState(1.8);
+  // ----- Excavation state (starts from zero) -----
+  const [excavLen, setExcavLen] = useState(0);
+  const [excavWid, setExcavWid] = useState(0);
+  const [excavDepth, setExcavDepth] = useState(0);
 
-  // ----- Paint state -----
-  const [paintArea, setPaintArea] = useState(150);
+  // ----- Paint state (starts from zero) -----
+  const [paintArea, setPaintArea] = useState(0);
   const [paintCoats, setPaintCoats] = useState(2);
   const [paintCoverage, setPaintCoverage] = useState(8);
 
-  // ----- Timber state -----
-  const [timberThick, setTimberThick] = useState(2);
-  const [timberWid, setTimberWid] = useState(4);
-  const [timberLen, setTimberLen] = useState(12);
+  // ----- Timber state (starts from zero) -----
+  const [timberThick, setTimberThick] = useState(0);
+  const [timberWid, setTimberWid] = useState(0);
+  const [timberLen, setTimberLen] = useState(0);
 
-  // ----- Asphalt state -----
-  const [asphLen, setAsphLen] = useState(100);
-  const [asphWid, setAsphWid] = useState(6);
-  const [asphDepth, setAsphDepth] = useState(40);
+  // ----- Asphalt state (starts from zero) -----
+  const [asphLen, setAsphLen] = useState(0);
+  const [asphWid, setAsphWid] = useState(0);
+  const [asphDepth, setAsphDepth] = useState(0);
 
   // ----- Slope state -----
-  const [slopeRise, setSlopeRise] = useState(1.2);
+  const [slopeRise, setSlopeRise] = useState(0);
   const [slopeRun, setSlopeRun] = useState(15);
 
-  // ----- Pipe state -----
-  const [pipeLen, setPipeLen] = useState(180);
+  // ----- Pipe state (starts from zero) -----
+  const [pipeLen, setPipeLen] = useState(0);
   const [pipeJointLen, setPipeJointLen] = useState(6);
   const [pipeFittings, setPipeFittings] = useState(10);
   const [pipeMode, setPipeMode] = useState('reticulation');
   const [culvertPipeId, setCulvertPipeId] = useState(600);
   const [culvertWallThick, setCulvertWallThick] = useState(75);
-  const [culvertLength, setCulvertLength] = useState(30);
+  const [culvertLength, setCulvertLength] = useState(0);
   const [culvertBeddingDepth, setCulvertBeddingDepth] = useState(150);
   const [culvertCoverDepth, setCulvertCoverDepth] = useState(0.8);
   const [culvertSideClearance, setCulvertSideClearance] = useState(300);
   const [culvertEncasement, setCulvertEncasement] = useState('cradle');
 
-  // ----- Ceiling state -----
-  const [ceilLen, setCeilLen] = useState(8);
-  const [ceilWid, setCeilWid] = useState(6);
+  // ----- Ceiling state (starts from zero) -----
+  const [ceilLen, setCeilLen] = useState(0);
+  const [ceilWid, setCeilWid] = useState(0);
   const [ceilBoardArea, setCeilBoardArea] = useState(2.88);
 
-  // ----- Drywall state -----
-  const [drywallLen, setDrywallLen] = useState(12);
-  const [drywallHt, setDrywallHt] = useState(2.8);
+  // ----- Drywall state (starts from zero) -----
+  const [drywallLen, setDrywallLen] = useState(0);
+  const [drywallHt, setDrywallHt] = useState(0);
   const [drywallBoardArea, setDrywallBoardArea] = useState(2.88);
 
-  // ----- Tiling state -----
-  const [tileLen, setTileLen] = useState(12);
-  const [tileWid, setTileWid] = useState(10);
+  // ----- Tiling state (starts from zero) -----
+  const [tileLen, setTileLen] = useState(0);
+  const [tileWid, setTileWid] = useState(0);
   const [tileSize, setTileSize] = useState(60);
 
-  // ----- CCTV state -----
-  const [cctvWidth, setCctvWidth] = useState(45);
+  // ----- CCTV state (starts from zero) -----
+  const [cctvWidth, setCctvWidth] = useState(0);
   const [cctvFov, setCctvFov] = useState(90);
   const [cctvMp, setCctvMp] = useState(4);
 
-  // ----- PDF Civil Estimate Integration states -----
+  // ----- PDF Civil Estimate Integration states (starts from zero) -----
   const [brickType, setBrickType] = useState('100mm');
   const [excavSoilType, setExcavSoilType] = useState('Ordinary');
-  const [roughCastArea, setRoughCastArea] = useState(50);
+  const [roughCastArea, setRoughCastArea] = useState(0);
   const [roughCastMix, setRoughCastMix] = useState('1:3');
   const [roughCastThick, setRoughCastThick] = useState('15mm');
   const [blockmakingType, setBlockmakingType] = useState('hollow_block_6inch');
-  const [blockmakingQty, setBlockmakingQty] = useState(500);
+  const [blockmakingQty, setBlockmakingQty] = useState(0);
   const [blockmakingTeamHours, setBlockmakingTeamHours] = useState(8);
   const [blockmakingMix, setBlockmakingMix] = useState('1:4');
   const [blockmakingBagSize, setBlockmakingBagSize] = useState(50);
-  const [pointingArea, setPointingArea] = useState(50);
+  const [pointingArea, setPointingArea] = useState(0);
   const [pointingMix, setPointingMix] = useState('pointing_1:3');
   const [pointingThick, setPointingThick] = useState('10mm');
-  const [roadArea, setRoadArea] = useState(1000);
+  const [roadArea, setRoadArea] = useState(0);
   const [roadThickness, setRoadThickness] = useState(150);
   const [roadType, setRoadType] = useState('gravel');
   const [roadBaseThick, setRoadBaseThick] = useState(150);
@@ -518,13 +518,34 @@ export default function ConversionTool() {
   const [tileUnitCost, setTileUnitCost] = useState(45);
   const [cctvCamCost, setCctvCamCost] = useState(950);
   const [surveyPointCost, setSurveyPointCost] = useState(500);
+  const [surveyPointsCount, setSurveyPointsCount] = useState(0);
 
-  // ----- Wire & Fasteners state -----
-  const [wireSteelTonnes, setWireSteelTonnes] = useState(1.0);
+  // ----- Wire & Fasteners state (starts from zero) -----
+  const [wireSteelTonnes, setWireSteelTonnes] = useState(0);
   const [wireKgCost, setWireKgCost] = useState(12);
 
+  // ----- Currency & Live/Offline Exchange Rate state -----
   const [currency, setCurrency] = useState<'ZMW' | 'USD'>('ZMW');
-  const [usdExchangeRate, setUsdExchangeRate] = useState(25.0);
+  const [usdExchangeRate, setUsdExchangeRate] = useState<number>(() => {
+    // Check local offline cache first to guarantee availability even without internet
+    try {
+      const cached = localStorage.getItem('purveyols_usd_exchange_rate');
+      if (cached) {
+        const parsed = parseFloat(cached);
+        if (!isNaN(parsed) && parsed > 0) return parsed;
+      }
+    } catch (e) {}
+    return 20.37; // Standard baseline USD/ZMW exchange rate
+  });
+  const [isRateLoading, setIsRateLoading] = useState(false);
+  const [rateLastFetched, setRateLastFetched] = useState<string>(() => {
+    try {
+      return localStorage.getItem('purveyols_usd_exchange_rate_time') || '';
+    } catch (e) {
+      return '';
+    }
+  });
+  const [isOfflineRate, setIsOfflineRate] = useState<boolean>(() => typeof navigator !== 'undefined' ? !navigator.onLine : false);
 
   // ----- Saved Estimates state -----
   const [savedEstimates, setSavedEstimates] = useState([]);
@@ -537,27 +558,191 @@ export default function ConversionTool() {
     if (saved) setSavedEstimates(JSON.parse(saved));
   }, []);
 
-  // Automatic exchange rate fetch on mount
-  useEffect(() => {
-    let active = true;
-    const fetchRate = async () => {
-      try {
-        const response = await fetch('/api/exchange-rate');
-        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+  // Resilient live exchange rate fetcher with offline caching
+  const fetchLiveExchangeRate = useCallback(async () => {
+    setIsRateLoading(true);
+    let liveRate: number | null = null;
+
+    // 1. Try server-side proxy endpoint first
+    try {
+      const response = await fetch('/api/exchange-rate');
+      if (response.ok) {
         const data = await response.json();
-        if (active && data && data.rate) {
-          setUsdExchangeRate(Number(data.rate));
-          console.log(`Auto-fetched current ZMW/USD exchange rate: ${data.rate}`);
+        if (data && data.rate && !isNaN(Number(data.rate))) {
+          liveRate = Number(data.rate);
         }
-      } catch (err) {
-        console.error('Failed to auto-fetch exchange rate, using offline rate of 25.0 ZMW/$:', err);
       }
-    };
-    fetchRate();
-    return () => {
-      active = false;
-    };
+    } catch (err) {
+      console.warn('Server exchange rate proxy unavailable, attempting client fallback...', err);
+    }
+
+    // 2. Client-side direct public fallback if online and server didn't provide rate
+    if (!liveRate && navigator.onLine) {
+      try {
+        const directResp = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (directResp.ok) {
+          const directData = await directResp.json();
+          if (directData?.rates?.ZMW) {
+            liveRate = Number(directData.rates.ZMW);
+          }
+        }
+      } catch (directErr) {
+        console.warn('Direct live exchange rate fetch failed:', directErr);
+      }
+    }
+
+    // 3. Update active rate & localStorage cache, or gracefully retain offline cache
+    if (liveRate && liveRate > 0) {
+      setUsdExchangeRate(liveRate);
+      setIsOfflineRate(false);
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setRateLastFetched(timeStr);
+      try {
+        localStorage.setItem('purveyols_usd_exchange_rate', String(liveRate));
+        localStorage.setItem('purveyols_usd_exchange_rate_time', timeStr);
+      } catch (e) {}
+    } else {
+      // Offline mode or network error: retain cached exchange rate without failing
+      setIsOfflineRate(true);
+      try {
+        const cached = localStorage.getItem('purveyols_usd_exchange_rate');
+        if (cached) {
+          const parsed = parseFloat(cached);
+          if (!isNaN(parsed) && parsed > 0) setUsdExchangeRate(parsed);
+        }
+      } catch (e) {}
+    }
+    setIsRateLoading(false);
   }, []);
+
+  // Trigger live rate fetch on mount, on reconnection, and every 60 seconds
+  useEffect(() => {
+    fetchLiveExchangeRate();
+
+    const handleOnline = () => {
+      setIsOfflineRate(false);
+      fetchLiveExchangeRate();
+    };
+
+    const handleOffline = () => {
+      setIsOfflineRate(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    const interval = setInterval(() => {
+      if (navigator.onLine) {
+        fetchLiveExchangeRate();
+      }
+    }, 60000);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      clearInterval(interval);
+    };
+  }, [fetchLiveExchangeRate]);
+
+  // Handler to reset all takeoff calculations cleanly back to zero
+  const handleResetToZero = () => {
+    setConcreteLen(0);
+    setConcreteWid(0);
+    setConcreteDepth(0.15);
+    setConcreteQty(0);
+    setSteelQty(0);
+    setBrickLength(0);
+    setBrickHeight(0);
+    setCadDrawingVal(0);
+    setCadPolygonPoints('');
+    setCadRebarQty(0);
+    setPlasterWallArea(0);
+    setScreedFloorArea(0);
+    setBoundaryLength(0);
+    setBoundaryHeight(0);
+    setSepticOccupants(0);
+    setTankCapacity(0);
+    setStandHeight(0);
+    setRoofLen(0);
+    setRoofWid(0);
+    setExcavLen(0);
+    setExcavWid(0);
+    setExcavDepth(0);
+    setPaintArea(0);
+    setTimberThick(0);
+    setTimberWid(0);
+    setTimberLen(0);
+    setAsphLen(0);
+    setAsphWid(0);
+    setAsphDepth(0);
+    setPipeLen(0);
+    setCulvertLength(0);
+    setCeilLen(0);
+    setCeilWid(0);
+    setDrywallLen(0);
+    setDrywallHt(0);
+    setTileLen(0);
+    setTileWid(0);
+    setCctvWidth(0);
+    setRoughCastArea(0);
+    setBlockmakingQty(0);
+    setPointingArea(0);
+    setRoadArea(0);
+    setWireSteelTonnes(0);
+    setSurveyPointsCount(0);
+    triggerRefAlert('Budget reset! All takeoff dimensions and quantities are at zero.');
+  };
+
+  // Handler to load standard sample takeoff demo parameters into Cost Summary
+  const handleLoadSampleTakeoff = () => {
+    setConcreteLen(10);
+    setConcreteWid(10);
+    setConcreteDepth(0.15);
+    setConcreteQty(1);
+    setSteelDia(12);
+    setSteelLen(12);
+    setSteelQty(24);
+    setBrickLength(25);
+    setBrickHeight(3);
+    setCadDrawingVal(15);
+    setCadPolygonPoints('20,20 220,20 220,170 20,170');
+    setCadRebarQty(10);
+    setPlasterWallArea(80);
+    setScreedFloorArea(50);
+    setBoundaryLength(120);
+    setBoundaryHeight(2.4);
+    setSepticOccupants(8);
+    setTankCapacity(5000);
+    setStandHeight(3.0);
+    setRoofLen(15);
+    setRoofWid(8);
+    setExcavLen(20);
+    setExcavWid(5);
+    setExcavDepth(1.8);
+    setPaintArea(150);
+    setTimberThick(2);
+    setTimberWid(4);
+    setTimberLen(12);
+    setAsphLen(100);
+    setAsphWid(6);
+    setAsphDepth(40);
+    setPipeLen(180);
+    setCulvertLength(30);
+    setCeilLen(8);
+    setCeilWid(6);
+    setDrywallLen(12);
+    setDrywallHt(2.8);
+    setTileLen(12);
+    setTileWid(10);
+    setCctvWidth(45);
+    setRoughCastArea(50);
+    setBlockmakingQty(500);
+    setPointingArea(50);
+    setRoadArea(1000);
+    setWireSteelTonnes(1.0);
+    setSurveyPointsCount(4);
+    triggerRefAlert('Sample project takeoff loaded into Cost Summary.');
+  };
 
   // ========== CALCULATION FUNCTIONS ==========
   const calcConcrete = () => {
@@ -927,12 +1112,14 @@ export default function ConversionTool() {
 
     let polyPoints: { x: number, y: number }[] = [];
     try {
-      polyPoints = cadPolygonPoints.trim().split(/\s+/).map(p => {
-        const [x, y] = p.split(',').map(Number);
-        return { x: x || 0, y: y || 0 };
-      });
+      if (cadPolygonPoints && cadPolygonPoints.trim()) {
+        polyPoints = cadPolygonPoints.trim().split(/\s+/).map(p => {
+          const [x, y] = p.split(',').map(Number);
+          return { x: x || 0, y: y || 0 };
+        });
+      }
     } catch (e) {
-      polyPoints = [{ x: 20, y: 20 }, { x: 220, y: 20 }, { x: 220, y: 170 }, { x: 20, y: 170 }];
+      polyPoints = [];
     }
 
     let polyArea_mm2 = 0;
@@ -1037,6 +1224,22 @@ export default function ConversionTool() {
   const calcBoundaryWall = () => {
     const l = boundaryLength || 0;
     const h = boundaryHeight || 0;
+    if (l <= 0 || h <= 0) {
+      return {
+        area: '0.0',
+        blocksCount: 0,
+        pillarCount: 0,
+        concreteVol: '0.00',
+        cementBags: 0,
+        sandM3: '0.0',
+        stoneM3: '0.0',
+        steelY12_kg: '0.0',
+        steelY10_kg: '0.0',
+        steelR6_kg: '0.0',
+        blockCost: '0.00',
+        materialCost: '0.00'
+      };
+    }
     const area = l * h;
     
     const baseBlocks = area * 12.5; 
@@ -1110,7 +1313,20 @@ export default function ConversionTool() {
 
   // ----- NEW CALCULATION: SEPTIC TANK & SOAKAWAY -----
   const calcSepticSoakaway = () => {
-    const occupants = septicOccupants || 1;
+    if (!septicOccupants || septicOccupants <= 0) {
+      return {
+        flow: 0,
+        reqVol: '0.00',
+        length: '0.0',
+        width: '0.0',
+        depth: '0.0',
+        soilLabel: 'Pending input',
+        soakLength: '0.0',
+        excavation: '0.0',
+        bricks: 0
+      };
+    }
+    const occupants = septicOccupants;
     const dailyFlow = occupants * 150;
     const sludgeVol = occupants * 120;
     const totalVolLiters = dailyFlow + sludgeVol;
@@ -1157,8 +1373,22 @@ export default function ConversionTool() {
 
   // ----- NEW CALCULATION: OVERHEAD WATER TANK STAND -----
   const calcWaterStand = () => {
-    const capacity = tankCapacity || 5000;
-    const h = standHeight || 3.0;
+    if (!tankCapacity || !standHeight || tankCapacity <= 0 || standHeight <= 0) {
+      return {
+        totalLoad_tonnes: '0.0',
+        sideLen: '0.0',
+        concreteVol: '0.00',
+        cementBags: 0,
+        sandM3: '0.0',
+        stoneM3: '0.0',
+        steelLen: '0.0',
+        steelWeight: '0',
+        profileAngle: '50 × 50 × 5 mm equal angle',
+        profileSHS: '50 × 50 × 4 mm square tube'
+      };
+    }
+    const capacity = tankCapacity;
+    const h = standHeight;
 
     let sideLen = 1.8;
     if (capacity <= 2500) sideLen = 1.5;
@@ -1320,8 +1550,8 @@ export default function ConversionTool() {
     // 16. CCTV: cameras count
     const totalCams = Number(cctv.cams);
 
-    // 17. UTM Ground Control Survey Points (standard base point + 3 reference marks)
-    const totalSurveyPoints = 4;
+    // 17. UTM Ground Control Survey Points (starts from zero unless points specified)
+    const totalSurveyPoints = surveyPointsCount || 0;
 
     // Base rates in active currency (adjust by exchange rate if USD)
     const factor = currency === 'USD' ? (1 / usdExchangeRate) : 1;
@@ -1650,7 +1880,7 @@ export default function ConversionTool() {
   const costData = getCombinedCost();
 
   return (
-    <Paper sx={{ p: 3, borderRadius: '12px' }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 }, borderRadius: '12px', maxWidth: '100%', overflowX: 'hidden', boxSizing: 'border-box' }}>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2, mb: 3 }}>
         <Box sx={{ flex: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 1, color: '#1a237e' }}>
@@ -1661,45 +1891,90 @@ export default function ConversionTool() {
           </Typography>
         </Box>
 
-        {/* Persistent, clickable Cost Banner */}
-        <Tooltip title="Tap/Click to switch between ZMW and USD" arrow>
-          <Card 
-            variant="outlined" 
-            onClick={() => setCurrency(prev => prev === 'ZMW' ? 'USD' : 'ZMW')}
-            sx={{ 
-              p: 2, 
-              bgcolor: '#e8f5e9', 
-              border: '1px solid #a5d6a7', 
-              borderRadius: '12px', 
-              cursor: 'pointer',
-              display: 'flex', 
-              flexDirection: 'column', 
-              alignItems: { xs: 'flex-start', md: 'flex-end' }, 
-              minWidth: { xs: '100%', sm: 220 },
-              transition: 'all 0.2s ease-in-out',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                bgcolor: '#f1f8e9',
-                borderColor: '#81c784'
-              },
-              '&:active': {
-                transform: 'translateY(0)'
-              }
-            }}
-          >
-            <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 'bold', letterSpacing: '0.5px' }}>
-              TOTAL ESTIMATED BUDGET
+        {/* Persistent Exchange Rate Hub (Always visible across all tabs, both online & offline) */}
+        <Card 
+          variant="outlined" 
+          sx={{ 
+            p: 2, 
+            bgcolor: isOfflineRate ? '#fff7ed' : '#f0fdf4', 
+            border: '1px solid',
+            borderColor: isOfflineRate ? '#fdba74' : '#86efac', 
+            borderRadius: '12px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            alignItems: { xs: 'flex-start', sm: 'flex-end' }, 
+            minWidth: { xs: '100%', sm: 260 },
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            transition: 'all 0.2s ease-in-out',
+            position: 'relative'
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
+            <Typography variant="caption" sx={{ fontWeight: '800', letterSpacing: '0.5px', color: isOfflineRate ? '#9a3412' : '#166534', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <span>💱</span> Current Exchange Rate
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#1b5e20', mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-              {currency} {Number(costData.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <Chip 
+              size="small" 
+              label={isOfflineRate ? 'Offline Cached' : 'Live Bank Rate'} 
+              color={isOfflineRate ? 'warning' : 'success'} 
+              sx={{ height: 18, fontSize: '0.65rem', fontWeight: 'bold' }} 
+            />
+          </Box>
+
+          <Typography variant="h5" sx={{ fontWeight: '800', color: isOfflineRate ? '#c2410c' : '#15803d', mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+            1 USD = {usdExchangeRate.toFixed(2)} ZMW
+          </Typography>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', mt: 0.5, gap: 1, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Button
+                size="small"
+                variant={currency === 'ZMW' ? 'contained' : 'outlined'}
+                color="success"
+                onClick={() => setCurrency('ZMW')}
+                sx={{ minWidth: 44, height: 22, px: 0.75, py: 0, fontSize: '0.7rem', fontWeight: 'bold', borderRadius: '4px' }}
+              >
+                ZMW
+              </Button>
+              <Button
+                size="small"
+                variant={currency === 'USD' ? 'contained' : 'outlined'}
+                color="success"
+                onClick={() => setCurrency('USD')}
+                sx={{ minWidth: 44, height: 22, px: 0.75, py: 0, fontSize: '0.7rem', fontWeight: 'bold', borderRadius: '4px' }}
+              >
+                USD
+              </Button>
+            </Box>
+
+            <Tooltip title="Fetch live exchange rate from open banking feed">
+              <Button
+                size="small"
+                variant="text"
+                onClick={fetchLiveExchangeRate}
+                disabled={isRateLoading}
+                startIcon={<RefreshCw size={12} className={isRateLoading ? 'animate-spin' : ''} />}
+                sx={{ height: 22, px: 1, fontSize: '0.7rem', textTransform: 'none', color: isOfflineRate ? '#c2410c' : '#15803d', fontWeight: '600' }}
+              >
+                {isRateLoading ? 'Fetching...' : rateLastFetched ? `Live (${rateLastFetched})` : 'Sync Live'}
+              </Button>
+            </Tooltip>
+          </Box>
+
+          <Box sx={{ width: '100%', mt: 0.75, pt: 0.75, borderTop: '1px dashed', borderColor: isOfflineRate ? '#fed7aa' : '#bbf7d0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary' }}>
+              Budget only in Cost Summary
             </Typography>
-            <Typography variant="caption" color="textSecondary" sx={{ mt: 0.5, fontSize: '0.65rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <RefreshCw size={11} className="animate-spin-slow" />
-              {currency === 'USD' ? `Exchange Rate: 1 USD = ${usdExchangeRate.toFixed(2)} ZMW` : `Tap to switch currency to USD`}
-            </Typography>
-          </Card>
-        </Tooltip>
+            <Button
+              size="small"
+              variant="text"
+              onClick={() => setActiveTab(17)}
+              sx={{ fontSize: '0.65rem', p: 0, minWidth: 'auto', textTransform: 'none', fontWeight: 'bold', color: '#166534' }}
+            >
+              View BOQ Tab 17 →
+            </Button>
+          </Box>
+        </Card>
       </Box>
 
       {/* Tabs */}
@@ -3677,14 +3952,14 @@ export default function ConversionTool() {
         const costData = getCombinedCost();
         return (
           <Box>
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2, mb: 3 }}>
               <Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Project Cost Takeoff (BOQ)</Typography>
                 <StandardsBadge code="SABS / ZABS BOQ" description="Standards-compliant Bill of Quantities estimation" />
               </Box>
               
-              <Stack direction="row" spacing={2} sx={{ width: { xs: '100%', sm: 'auto' }, alignItems: 'center' }}>
-                <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 'bold' }}>Display Currency:</Typography>
+              <Stack direction="row" spacing={1.5} sx={{ width: { xs: '100%', md: 'auto' }, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 'bold' }}>Currency:</Typography>
                 <Button 
                   variant={currency === 'ZMW' ? 'contained' : 'outlined'} 
                   color="primary" 
@@ -3713,6 +3988,26 @@ export default function ConversionTool() {
                     sx={{ width: 100 }}
                   />
                 )}
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  onClick={handleResetToZero}
+                  startIcon={<RotateCcw size={14} />}
+                  sx={{ borderRadius: '20px', textTransform: 'none', fontWeight: 'bold' }}
+                >
+                  Reset to Zero
+                </Button>
+                <Button
+                  variant="contained"
+                  color="success"
+                  size="small"
+                  onClick={handleLoadSampleTakeoff}
+                  startIcon={<Sparkles size={14} />}
+                  sx={{ borderRadius: '20px', textTransform: 'none', fontWeight: 'bold' }}
+                >
+                  Load Sample
+                </Button>
               </Stack>
             </Box>
 
@@ -3758,9 +4053,18 @@ export default function ConversionTool() {
                     border: '1px solid #047857'
                   }}
                 >
-                  <Typography variant="subtitle1" sx={{ opacity: 0.9, fontWeight: '500', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.85rem' }}>
-                    Estimated Total Budget
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+                    <Typography variant="subtitle1" sx={{ opacity: 0.9, fontWeight: '500', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.85rem' }}>
+                      Estimated Total Budget
+                    </Typography>
+                    {Number(costData.grandTotal) === 0 && (
+                      <Chip
+                        size="small"
+                        label="Clean Baseline (0.00)"
+                        sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 'bold', fontSize: '0.65rem' }}
+                      />
+                    )}
+                  </Box>
                   <Typography variant="h2" sx={{ fontWeight: '800', my: 2, color: '#34d399', textShadow: '0 2px 4px rgba(0,0,0,0.3)', fontSize: { xs: '2.25rem', sm: '2.75rem', md: '3rem' } }}>
                     {currency} {Number(costData.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Typography>
@@ -3768,14 +4072,12 @@ export default function ConversionTool() {
                   <Typography variant="body2" sx={{ opacity: 0.85, mb: 2, lineHeight: 1.6 }}>
                     Comprehensive sum aggregated across concrete mixes, structural steel, brick masonry, site excavations, pipelines, roofing, internal finishes, and CAD scale takeoff.
                   </Typography>
-                  {currency === 'USD' && (
-                    <Box sx={{ bgcolor: 'rgba(255,255,255,0.08)', p: 1.5, borderRadius: '8px', mb: 2, border: '1px solid rgba(255,255,255,0.1)' }}>
-                      <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>Exchange Rate:</span>
-                        <span>1.00 USD = {usdExchangeRate.toFixed(2)} ZMW</span>
-                      </Typography>
-                    </Box>
-                  )}
+                  <Box sx={{ bgcolor: 'rgba(255,255,255,0.08)', p: 1.5, borderRadius: '8px', mb: 2, border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                      <span>Active Exchange Rate:</span>
+                      <span>1.00 USD = {usdExchangeRate.toFixed(2)} ZMW {isOfflineRate ? '(Offline Cached)' : '(Live Rate)'}</span>
+                    </Typography>
+                  </Box>
                   <Typography variant="caption" sx={{ opacity: 0.6, mt: 1, display: 'block', fontStyle: 'italic' }}>
                     * Values based on structural codes and standard compaction factors. Obtain dynamic supplier quotes before site works.
                   </Typography>

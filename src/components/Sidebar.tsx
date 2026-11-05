@@ -194,7 +194,7 @@ export default function Sidebar({
       {/* Mobile overlay */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-slate-950/70 z-40 md:hidden"
+          className="fixed inset-0 bg-slate-950/70 z-40 md:hidden backdrop-blur-xs transition-opacity"
           onClick={onClose}
         />
       )}
@@ -202,15 +202,15 @@ export default function Sidebar({
       {/* Sidebar */}
       <aside className={`
         fixed md:static inset-y-0 left-0 z-50
-        w-80 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 
-        h-screen overflow-y-auto shrink-0 transition-transform duration-300
+        w-72 sm:w-80 max-w-[85vw] md:w-64 lg:w-72 xl:w-80 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 
+        h-screen overflow-y-auto shrink-0 transition-transform duration-300 shadow-2xl md:shadow-none
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
         md:translate-x-0
       `}>
         {/* Close button on mobile */}
-        <div className="md:hidden flex justify-end p-4">
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
-            <X className="h-6 w-6" />
+        <div className="md:hidden flex justify-end p-3">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" aria-label="Close menu">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -248,7 +248,10 @@ export default function Sidebar({
             </div>
 
             <button
-              onClick={onLogout}
+              onClick={() => {
+                onLogout();
+                if (onClose) onClose();
+              }}
               className="w-full bg-slate-950 hover:bg-rose-950/40 border border-slate-800 hover:border-rose-900/60 text-slate-400 hover:text-rose-400 font-bold py-1.5 px-3 rounded-lg text-[11px] uppercase tracking-wider flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
             >
               <LogOut className="h-3 w-3" />
@@ -311,7 +314,10 @@ export default function Sidebar({
           </div>
           {onShowShortcuts && (
             <button
-              onClick={onShowShortcuts}
+              onClick={() => {
+                onShowShortcuts();
+                if (onClose) onClose();
+              }}
               id="btn-sidebar-shortcuts"
               className="w-full mb-3.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white font-bold py-2 px-3 rounded-xl text-[10px] uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer shadow-sm group"
             >

@@ -289,9 +289,9 @@ export default function Profile({ currentUser, onUpdateUser, cashBalance }: Prof
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-2">Typography Font Size</label>
               <div className="flex flex-wrap items-center gap-2">
                 {[
-                  { id: 'small', label: 'Compact' },
-                  { id: 'medium', label: 'Standard' },
-                  { id: 'large', label: 'Accessible' }
+                  { id: 'small', label: 'Compact (13.5px)' },
+                  { id: 'medium', label: 'Standard (15px)' },
+                  { id: 'large', label: 'Large (17px)' }
                 ].map((s) => {
                   const isSelected = fontSize === s.id;
                   return (

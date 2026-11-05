@@ -733,10 +733,10 @@ export default function GeographicalWorkdesk({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] gap-6 animate-fade-in print:hidden">
+    <div className="flex flex-col lg:flex-row min-h-[650px] lg:h-[calc(100vh-140px)] gap-4 sm:gap-6 animate-fade-in print:hidden w-full max-w-full">
       
       {/* 1. Left Operator Telemetry Sidebar Panel */}
-      <div className="w-full lg:w-96 flex flex-col gap-6 shrink-0 h-full overflow-y-auto">
+      <div className="w-full lg:w-96 flex flex-col gap-4 sm:gap-6 shrink-0 lg:h-full lg:overflow-y-auto">
         
         {/* Layer Controls & Sockets Indicators */}
         <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-150 dark:border-slate-700 shadow-xs space-y-4">
@@ -880,7 +880,7 @@ export default function GeographicalWorkdesk({
       </div>
 
       {/* 2. Right Interactive Map Panel */}
-      <div className="flex-1 h-full bg-slate-100 dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-150 dark:border-slate-800 shadow-sm relative animate-fade-in">
+      <div className="flex-1 min-h-[420px] lg:min-h-0 lg:h-full bg-slate-100 dark:bg-slate-900 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-150 dark:border-slate-800 shadow-sm relative animate-fade-in">
         {mapMode === 'google' ? (
           !hasValidKey ? (
             <div className="w-full h-full bg-slate-950 p-8 flex flex-col items-center justify-center text-center space-y-4">

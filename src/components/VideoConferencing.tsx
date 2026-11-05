@@ -909,7 +909,7 @@ export default function VideoConferencing({ state, currentUser, onRefreshState }
       ) : (
         
         /* CALL VIEWPORT AREA: ACTIVE CONFERENCE STAGE */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[76vh] overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px] lg:h-[76vh]">
           
           {/* LEFT 9 COLS: MEETING MAIN STAGE */}
           <div className="lg:col-span-9 bg-slate-950 rounded-3xl border border-slate-800 overflow-hidden flex flex-col relative h-full shadow-2xl">
