@@ -404,11 +404,16 @@ const AdvertisedProjects = () => {
     }
   };
 
-  const filteredProjects = projects.filter(p => 
-    p.title.toLowerCase().includes(search.toLowerCase()) ||
-    p.client.toLowerCase().includes(search.toLowerCase()) ||
-    p.description.toLowerCase().includes(search.toLowerCase())
-  );
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const filteredProjects = projects.filter(p => {
+    const isOngoing = (p.status !== 'closed' && p.status !== 'archived') && (!p.closingDate || p.closingDate >= todayStr);
+    if (!isOngoing) return false;
+    return (
+      p.title.toLowerCase().includes(search.toLowerCase()) ||
+      p.client.toLowerCase().includes(search.toLowerCase()) ||
+      p.description.toLowerCase().includes(search.toLowerCase())
+    );
+  });
 
   return (
     <Paper sx={{ p: 2 }}>
@@ -511,13 +516,13 @@ const AdvertisedProjects = () => {
                           />
                         )}
                         <Chip 
-                          label={isLive ? "Live" : "Archived"} 
+                          label="Ongoing Active" 
                           size="small" 
                           sx={{ 
                             fontWeight: 'bold', 
                             fontSize: '0.7rem',
                             height: '20px',
-                            backgroundColor: isLive ? '#10b981' : '#64748b', 
+                            backgroundColor: '#10b981', 
                             color: '#fff' 
                           }} 
                         />
@@ -535,8 +540,8 @@ const AdvertisedProjects = () => {
                     <Typography variant="body2" sx={{ mt: 1, lineClamp: 3, overflow: 'hidden' }}>
                       {p.description}
                     </Typography>
-                    <Typography variant="caption" sx={{ display: 'block', mt: 2, fontWeight: 'bold', color: isLive ? 'success.main' : 'error.main' }}>
-                      Closing Date: {p.closingDate} {isLive ? '(Active)' : '(Expired)'}
+                    <Typography variant="caption" sx={{ display: 'block', mt: 2, fontWeight: 'bold', color: 'success.main' }}>
+                      Closing Date: {p.closingDate} (Ongoing / Active)
                     </Typography>
                   </CardContent>
 

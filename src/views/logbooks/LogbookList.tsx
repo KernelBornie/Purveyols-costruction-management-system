@@ -166,6 +166,8 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
 
   // Vehicle states
   const [openAddVehicle, setOpenAddVehicle] = useState(false);
+  const [openEditVehicle, setOpenEditVehicle] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState<any | null>(null);
   const [newVehicle, setNewVehicle] = useState({
     plate: '',
     make: '',
@@ -1008,14 +1010,52 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
   const handleEditDriverSubmit = useCallback(async () => {
     if (!editingDriver) return;
     try {
-      await api.put(`/api/driver-profiles/${editingDriver.id}`, editingDriver);
+      const tagsArray = typeof editingDriver.customTags === 'string'
+        ? editingDriver.customTags.split(',').map((t: string) => t.trim()).filter(Boolean)
+        : Array.isArray(editingDriver.customTags)
+        ? editingDriver.customTags
+        : [];
+
+      await api.put(`/api/driver-profiles/${editingDriver.id}`, {
+        ...editingDriver,
+        customTags: tagsArray
+      });
       setOpenEditDriver(false);
       setEditingDriver(null);
-      fetchDriverProfiles();
+      await fetchDriverProfiles();
+      alert(`Driver profile for ${editingDriver.driverName || 'driver'} updated successfully.`);
     } catch (err) {
       alert('Failed to update driver profile.');
     }
   }, [editingDriver]);
+
+  const handleEditVehicleSubmit = useCallback(async () => {
+    if (!editingVehicle) return;
+    try {
+      const tagsArray = typeof editingVehicle.customTags === 'string'
+        ? editingVehicle.customTags.split(',').map((t: string) => t.trim()).filter(Boolean)
+        : Array.isArray(editingVehicle.customTags)
+        ? editingVehicle.customTags
+        : [];
+
+      await api.put(`/api/vehicles/${editingVehicle.id}`, {
+        ...editingVehicle,
+        plate: editingVehicle.plateNumber || editingVehicle.plate,
+        plateNumber: editingVehicle.plateNumber || editingVehicle.plate,
+        make: editingVehicle.brand || editingVehicle.make,
+        brand: editingVehicle.brand || editingVehicle.make,
+        payloadCapacity: Number(editingVehicle.payloadCapacity) || 0,
+        fuelConsumption: Number(editingVehicle.fuelConsumption) || 0,
+        customTags: tagsArray
+      });
+      setOpenEditVehicle(false);
+      setEditingVehicle(null);
+      await fetchVehicles();
+      alert(`Vehicle ${editingVehicle.plateNumber || editingVehicle.plate} updated successfully.`);
+    } catch (err) {
+      alert('Failed to update vehicle details.');
+    }
+  }, [editingVehicle]);
 
   const handleOpenAddDriver = useCallback(() => {
     // Find first available user that is NOT a driver yet
@@ -1037,7 +1077,7 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
   const getAllDrivers = useMemo(() => {
     const officialDrivers = driverProfiles.map(profile => {
       const user = users.find(u => u.id === profile.userId);
-      const driverName = user ? (user.name || `${(user as any).firstName || ''} ${(user as any).lastName || ''}`.trim() || (user as any).username || 'Unknown Driver') : 'Unknown Driver';
+      const driverName = profile.driverName || (user ? (user.name || `${(user as any).firstName || ''} ${(user as any).lastName || ''}`.trim() || (user as any).username || 'Unknown Driver') : 'Unknown Driver');
       return {
         id: profile.id,
         driverName,
@@ -1048,7 +1088,9 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
         status: profile.status || 'active',
         isTemporary: false,
         certificationLevel: profile.certificationLevel || 'Heavy Combination Certificate',
-        customTags: profile.customTags || ''
+        customTags: profile.customTags || '',
+        phone: profile.phone || (user as any)?.mobileMoneyNumber || '',
+        licenseExpiry: profile.licenseExpiry || ''
       };
     });
 
@@ -1063,12 +1105,14 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
             driverName: driverName,
             userId: '',
             licenseNumber: 'N/A',
-            licenseClass: 'Unknown',
-            assignedVehicle: log.vehicle || 'N/A',
+            licenseClass: 'Class C (Heavy Rigid)',
+            assignedVehicle: log.vehicle || 'Unassigned',
             status: 'active',
             isTemporary: true,
-            certificationLevel: 'Unknown',
-            customTags: ''
+            certificationLevel: 'Heavy Combination Certificate',
+            customTags: '',
+            phone: '',
+            licenseExpiry: ''
           });
         }
       }
@@ -1970,6 +2014,18 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                       <span className="text-slate-400 font-bold uppercase">Assigned Truck:</span>
                       <span className="text-slate-850 dark:text-slate-100 font-bold">{profile.assignedVehicle}</span>
                     </div>
+                    {profile.phone && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-bold uppercase">Phone:</span>
+                        <span className="text-slate-800 dark:text-slate-200 font-mono">{profile.phone}</span>
+                      </div>
+                    )}
+                    {profile.licenseExpiry && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-bold uppercase">License Expiry:</span>
+                        <span className="text-amber-600 dark:text-amber-400 font-mono font-bold">{profile.licenseExpiry}</span>
+                      </div>
+                    )}
                     {profile.certificationLevel && (
                       <div className="flex justify-between">
                         <span className="text-slate-400 font-bold uppercase">Certification:</span>
@@ -1989,18 +2045,27 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                 </div>
 
                 <div className="flex justify-end gap-1.5 border-t border-slate-50 dark:border-slate-850 pt-3">
-                  {!profile.isTemporary && (
-                    <button
-                      onClick={() => {
-                        setEditingDriver(profile);
-                        setOpenEditDriver(true);
-                      }}
-                      className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all"
-                      title="Edit Driver"
-                    >
-                      <Edit className="h-4.5 w-4.5" />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => {
+                      setEditingDriver({
+                        ...profile,
+                        driverName: profile.driverName || '',
+                        phone: profile.phone || '',
+                        licenseNumber: profile.licenseNumber === 'N/A' ? '' : profile.licenseNumber,
+                        licenseClass: profile.licenseClass === 'Unknown' ? 'Class C (Heavy Rigid)' : profile.licenseClass,
+                        licenseExpiry: profile.licenseExpiry || '',
+                        assignedVehicle: profile.assignedVehicle === 'N/A' ? 'Unassigned' : profile.assignedVehicle,
+                        status: profile.status || 'active',
+                        certificationLevel: profile.certificationLevel === 'Unknown' ? 'Heavy Combination Certificate' : profile.certificationLevel,
+                        customTags: Array.isArray(profile.customTags) ? profile.customTags.join(', ') : (profile.customTags || '')
+                      });
+                      setOpenEditDriver(true);
+                    }}
+                    className="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all"
+                    title="Edit Driver Details"
+                  >
+                    <Edit className="h-4.5 w-4.5" />
+                  </button>
                   {!profile.isTemporary && (
                     <button
                       onClick={() => handleDeleteDriver(profile.id)}
@@ -2013,15 +2078,19 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                   {profile.isTemporary && (
                     <button
                       onClick={() => {
-                        // Upgrade temporary to official
-                        setSelectedDriverSource('new-user');
-                        setNewDriver(prev => ({
-                          ...prev,
-                          userId: '',
-                          assignedVehicle: profile.assignedVehicle || '',
-                          licenseNumber: 'ZM-DL-' + Math.floor(10000 + Math.random() * 90000)
-                        }));
-                        setOpenAddDriver(true);
+                        setEditingDriver({
+                          ...profile,
+                          driverName: profile.driverName || '',
+                          phone: profile.phone || '',
+                          licenseNumber: 'ZM-DL-' + Math.floor(10000 + Math.random() * 90000),
+                          licenseClass: 'Class C (Heavy Rigid)',
+                          licenseExpiry: '',
+                          assignedVehicle: profile.assignedVehicle === 'N/A' ? 'Unassigned' : profile.assignedVehicle,
+                          status: 'active',
+                          certificationLevel: 'Heavy Combination Certificate',
+                          customTags: ''
+                        });
+                        setOpenEditDriver(true);
                       }}
                       className="text-[9px] bg-[#0d3b66] hover:bg-[#1a4a75] text-white font-extrabold px-3 py-1 rounded-lg transition-all uppercase tracking-wider"
                     >
@@ -2120,21 +2189,46 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                       ))}
                     </div>
                     
-                    <button
-                      onClick={async () => {
-                        if (!window.confirm(`Delete vehicle ${plate} permanently?`)) return;
-                        try {
-                          await api.delete(`/api/vehicles/${v.id}`);
-                          fetchVehicles();
-                        } catch (err) {
-                          alert('Failed to delete vehicle.');
-                        }
-                      }}
-                      className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all self-end"
-                      title="Delete Vehicle"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => {
+                          setEditingVehicle({
+                            id: v.id,
+                            plate: plate,
+                            plateNumber: plate,
+                            make: make,
+                            brand: make,
+                            model: model,
+                            vehicleType: type,
+                            payloadCapacity: capacity,
+                            fuelConsumption: fuelCons,
+                            assignedDriver: driverName,
+                            status: status,
+                            customTags: Array.isArray(v.customTags) ? v.customTags.join(', ') : (v.customTags || '')
+                          });
+                          setOpenEditVehicle(true);
+                        }}
+                        className="p-1.5 text-sky-600 hover:text-sky-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded-lg transition-all"
+                        title="Edit Vehicle Details"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={async () => {
+                          if (!window.confirm(`Delete vehicle ${plate} permanently?`)) return;
+                          try {
+                            await api.delete(`/api/vehicles/${v.id}`);
+                            fetchVehicles();
+                          } catch (err) {
+                            alert('Failed to delete vehicle.');
+                          }
+                        }}
+                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all"
+                        title="Delete Vehicle"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -2724,7 +2818,7 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
             <div className="p-5 border-b border-slate-100 dark:border-slate-850 flex justify-between items-center shrink-0">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-50 uppercase tracking-wider flex items-center gap-1.5">
                 <Edit className="h-5 w-5 text-sky-500" />
-                Edit Driver Profile
+                Edit Driver Profile: {editingDriver.driverName}
               </h3>
               <button onClick={() => setOpenEditDriver(false)} className="text-slate-400 hover:text-slate-600 rounded p-1 transition-all">
                 <X className="h-4 w-4" />
@@ -2734,22 +2828,69 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Driver Full Name</label>
+                  <input 
+                    type="text" 
+                    value={editingDriver.driverName || ''}
+                    onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, driverName: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-bold"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Phone Number</label>
+                  <input 
+                    type="text" 
+                    value={editingDriver.phone || ''}
+                    onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, phone: e.target.value }))}
+                    placeholder="+260 97X XXX XXX"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">License Number</label>
                   <input 
                     type="text" 
-                    value={editingDriver.licenseNumber}
+                    value={editingDriver.licenseNumber || ''}
                     onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, licenseNumber: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">License Class</label>
                   <input 
                     type="text" 
-                    value={editingDriver.licenseClass}
+                    value={editingDriver.licenseClass || ''}
                     onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, licenseClass: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">License Expiry Date</label>
+                  <input 
+                    type="date" 
+                    value={editingDriver.licenseExpiry || ''}
+                    onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, licenseExpiry: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Certification Level</label>
+                  <select
+                    value={editingDriver.certificationLevel || 'Heavy Combination Certificate'}
+                    onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, certificationLevel: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
+                  >
+                    <option value="Heavy Combination Certificate">Heavy Combination Certificate</option>
+                    <option value="Double Road Train Certificate">Double Road Train Certificate</option>
+                    <option value="Hazardous Materials Permit">Hazardous Materials Permit</option>
+                    <option value="Standard Driver Level">Standard Driver Level</option>
+                  </select>
                 </div>
               </div>
 
@@ -2757,9 +2898,9 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Assigned Truck</label>
                   <select
-                    value={editingDriver.assignedVehicle}
+                    value={editingDriver.assignedVehicle || 'Unassigned'}
                     onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, assignedVehicle: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
                   >
                     <option value="Unassigned">Unassigned</option>
                     {vehicles.map(v => (
@@ -2770,15 +2911,27 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Profile Status</label>
                   <select
-                    value={editingDriver.status}
+                    value={editingDriver.status || 'active'}
                     onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
                   >
                     <option value="active">Active Duty</option>
                     <option value="suspended">Suspended</option>
                     <option value="on-leave">On Leave</option>
+                    <option value="inactive">Inactive</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Custom Tags (comma-separated)</label>
+                <input 
+                  type="text" 
+                  value={editingDriver.customTags || ''}
+                  onChange={(e) => setEditingDriver((prev: any) => ({ ...prev, customTags: e.target.value }))}
+                  placeholder="e.g. Copperbelt, Fuel-Efficient, Certified"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                />
               </div>
             </div>
 
@@ -2786,7 +2939,7 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
               <button 
                 type="button" 
                 onClick={() => setOpenEditDriver(false)}
-                className="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-50 rounded-xl text-xs font-bold"
+                className="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-50 rounded-xl text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -2796,6 +2949,151 @@ const LogbookList = ({ onNavigate }: { onNavigate?: (tab: string, vehicleId?: st
                 className="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl text-xs shadow-xs cursor-pointer"
               >
                 Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4B. EDIT VEHICLE MODAL */}
+      {openEditVehicle && editingVehicle && (
+        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-850 flex justify-between items-center shrink-0">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-50 uppercase tracking-wider flex items-center gap-1.5">
+                <Truck className="h-5 w-5 text-sky-500" />
+                Edit Vehicle Details ({editingVehicle.plateNumber || editingVehicle.plate})
+              </h3>
+              <button onClick={() => setOpenEditVehicle(false)} className="text-slate-400 hover:text-slate-600 rounded p-1 transition-all">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Plate Number</label>
+                  <input 
+                    type="text" 
+                    value={editingVehicle.plateNumber || editingVehicle.plate || ''}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, plate: e.target.value, plateNumber: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-bold uppercase"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vehicle Type</label>
+                  <select
+                    value={editingVehicle.vehicleType || 'Standard Fleet'}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, vehicleType: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
+                  >
+                    <option value="Tipper Truck">Tipper Truck</option>
+                    <option value="Concrete Mixer">Concrete Mixer</option>
+                    <option value="Lowbed Trailer">Lowbed Trailer</option>
+                    <option value="Light Duty Bakkie">Light Duty Bakkie</option>
+                    <option value="Standard Fleet">Standard Fleet</option>
+                    <option value="Heavy Hauler">Heavy Hauler</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Brand / Make</label>
+                  <input 
+                    type="text" 
+                    value={editingVehicle.brand || editingVehicle.make || ''}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, make: e.target.value, brand: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Model</label>
+                  <input 
+                    type="text" 
+                    value={editingVehicle.model || ''}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, model: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Payload Capacity (Tons)</label>
+                  <input 
+                    type="number" 
+                    value={editingVehicle.payloadCapacity || ''}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, payloadCapacity: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Fuel Consumption (L/100km)</label>
+                  <input 
+                    type="number" 
+                    step="0.1"
+                    value={editingVehicle.fuelConsumption || ''}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, fuelConsumption: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Primary Driver</label>
+                  <select
+                    value={editingVehicle.assignedDriver || 'Unassigned'}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, assignedDriver: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
+                  >
+                    <option value="Unassigned">Unassigned</option>
+                    {getAllDrivers.map(d => (
+                      <option key={d.id} value={d.driverName}>{d.driverName}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vehicle Status</label>
+                  <select
+                    value={editingVehicle.status || 'active'}
+                    onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, status: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500 font-semibold"
+                  >
+                    <option value="active">Active Duty</option>
+                    <option value="maintenance">Under Maintenance</option>
+                    <option value="inactive">Inactive / Standby</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Custom Tags (comma-separated)</label>
+                <input 
+                  type="text" 
+                  value={editingVehicle.customTags || ''}
+                  onChange={(e) => setEditingVehicle((prev: any) => ({ ...prev, customTags: e.target.value }))}
+                  placeholder="e.g. Lusaka-Hub, Heavy-Transport"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div className="p-5 border-t border-slate-100 dark:border-slate-850 flex justify-end gap-2 shrink-0">
+              <button 
+                type="button" 
+                onClick={() => setOpenEditVehicle(false)}
+                className="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-50 rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                onClick={handleEditVehicleSubmit}
+                className="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl text-xs shadow-xs cursor-pointer"
+              >
+                Save Vehicle Details
               </button>
             </div>
           </div>

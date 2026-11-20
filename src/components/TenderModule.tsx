@@ -767,11 +767,11 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
             <div className="p-6 border-b border-slate-50 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Compiled Proposals</span>
               <span className="text-xs bg-slate-100 text-slate-600 font-semibold py-1 px-2.5 rounded-full font-mono">
-                {tenders.length} contracts
+                {tenders.filter(t => t.status !== 'closed').length} ongoing contracts
               </span>
             </div>
 
-            {tenders.length > 0 ? (
+            {tenders.filter(t => t.status !== 'closed').length > 0 ? (
               <>
                 {/* Desktop and Tablet table */}
                 <div className="hidden md:block overflow-x-auto">
@@ -787,7 +787,7 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-sans text-slate-600">
-                      {tenders.map((tender) => (
+                      {tenders.filter(t => t.status !== 'closed').map((tender) => (
                         <tr key={tender.id} className="hover:bg-slate-50/30 transition-colors">
                           <td className="py-4 px-6 font-mono font-semibold text-slate-900">
                             {tender.referenceNumber}
@@ -867,7 +867,7 @@ export default function TenderModule({ tenders, currentUser, onAddTender, onUpda
 
                 {/* Mobile view Cards (TASK 3) */}
                 <div className="md:hidden p-4 space-y-4">
-                  {tenders.map((tender) => (
+                  {tenders.filter(t => t.status !== 'closed').map((tender) => (
                     <div 
                       key={tender.id} 
                       className="border border-slate-100 rounded-xl p-4 bg-slate-50/40 space-y-3 shadow-xs hover:border-slate-200 transition-all"

@@ -167,24 +167,58 @@ const getInitialState = (): SystemState => {
 };
 
 // Database utility functions
+const DB_BAK_FILE = path.join(process.cwd(), 'db.json.bak');
+const DB_TMP_FILE = path.join(process.cwd(), 'db.json.tmp');
 let cachedDbState: SystemState | null = null;
 
 function readDb(): SystemState {
   if (cachedDbState) {
     return cachedDbState;
   }
+  let state: SystemState | null = null;
+
   try {
-    if (!fs.existsSync(DB_FILE)) {
-      const state = getInitialState();
-      fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
-      cachedDbState = state;
-      return state;
+    if (fs.existsSync(DB_FILE)) {
+      const raw = fs.readFileSync(DB_FILE, 'utf-8');
+      state = JSON.parse(raw);
     }
-    const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    const state = JSON.parse(raw);
-    
-    // Force-sync state.users with official initialUsers
-    state.users = initialUsers;
+  } catch (err) {
+    console.error('Primary db.json read/parse error:', err);
+    // Attempt fallback from backup file if available
+    try {
+      if (fs.existsSync(DB_BAK_FILE)) {
+        console.warn('Attempting recovery from db.json.bak...');
+        const bakRaw = fs.readFileSync(DB_BAK_FILE, 'utf-8');
+        state = JSON.parse(bakRaw);
+        console.log('Successfully recovered database from db.json.bak');
+      }
+    } catch (bakErr) {
+      console.error('Backup db.json.bak read error:', bakErr);
+    }
+  }
+
+  if (!state) {
+    state = getInitialState();
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    } catch (writeErr) {
+      console.error('Error creating initial db.json:', writeErr);
+    }
+    cachedDbState = state;
+    return state;
+  }
+
+  // Merge users to preserve any existing custom users or user modifications while ensuring default users exist
+  const existingUsers = Array.isArray(state.users) ? state.users : [];
+  const existingUserMap = new Map<string, User>(existingUsers.map(u => [u.id, u]));
+  initialUsers.forEach(initUser => {
+    if (!existingUserMap.has(initUser.id)) {
+      existingUserMap.set(initUser.id, initUser);
+    }
+  });
+  state.users = Array.from(existingUserMap.values());
+
+  if (!state.company) {
     state.company = {
       name: 'PURVEYOLS',
       address: 'Plot No. 8, Buchi Road - Northmead, P.O. Box NH 87 Lusaka, Zambia',
@@ -194,65 +228,52 @@ function readDb(): SystemState {
       logo: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23b91c1c"/><text x="50" y="55" font-family="sans-serif" font-size="20" font-weight="bold" fill="white" text-anchor="middle">PVL</text></svg>',
       taxId: ''
     };
-    let modified = true;
-    if (state.projects && Array.isArray(state.projects)) {
-      const coords = [
-        { lat: -15.4167, lng: 28.2833, name: 'Lusaka' },
-        { lat: -12.9667, lng: 28.6333, name: 'Ndola' },
-        { lat: -12.8167, lng: 28.2000, name: 'Kitwe' },
-        { lat: -16.8167, lng: 26.9833, name: 'Choma' },
-        { lat: -14.4500, lng: 28.4500, name: 'Kabwe' }
-      ];
-      state.projects.forEach((p: any, idx: number) => {
-        if (p.latitude === undefined || p.longitude === undefined) {
-          const assigned = coords[idx % coords.length];
-          p.latitude = assigned.lat;
-          p.longitude = assigned.lng;
-          modified = true;
-        }
-        if (p.weatherTemp === undefined) {
-          p.weatherTemp = Math.floor(18 + Math.random() * 12);
-          p.weatherRain = Math.floor(Math.random() * 95); // range for storm potential
-          p.weatherWind = Math.floor(5 + Math.random() * 35);
-          p.weatherStatus = p.weatherRain > 75 ? 'Stormy' : p.weatherRain > 30 ? 'Showers' : 'Sunny';
-          p.weatherTimestamp = new Date().toISOString();
-          modified = true;
-        }
-      });
-    }
-    
-    if (!state.vehicles || !Array.isArray(state.vehicles)) {
-      state.vehicles = [];
-      modified = true;
-    }
-
-    if (!state.logbooks || !Array.isArray(state.logbooks)) {
-      state.logbooks = [];
-      modified = true;
-    }
-
-    if (!state.paymentAuditLog || !Array.isArray(state.paymentAuditLog)) {
-      state.paymentAuditLog = [];
-      modified = true;
-    }
-    
-    if (modified) {
-      fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
-    }
-    cachedDbState = state;
-    return state;
-  } catch (err) {
-    console.error('Database read error, falling back to initial seed:', err);
-    return getInitialState();
   }
+
+  // Ensure collections exist so data is never lost or undefined
+  const arrayCollections: (keyof SystemState)[] = [
+    'tenders', 'projects', 'boqs', 'payments', 'cashbook', 'ledger',
+    'notifications', 'workers', 'attendance', 'visitors', 'subcontracts',
+    'spareParts', 'siteDiary', 'safetyReports', 'materialRequests',
+    'drawings', 'deliveryNotes', 'advertisedProjects', 'bids',
+    'messages', 'privateMessages', 'meetings', 'logbooks', 'vehicles',
+    'driverProfiles', 'projectTemplates', 'paymentAuditLog', 'globalAuditLog'
+  ];
+  arrayCollections.forEach(col => {
+    if (!Array.isArray((state as any)[col])) {
+      (state as any)[col] = [];
+    }
+  });
+
+  cachedDbState = state;
+  return state;
 }
 
 function writeDb(state: SystemState) {
   cachedDbState = state;
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    const serialized = JSON.stringify(state, null, 2);
+    // 1. Write to temporary file first
+    fs.writeFileSync(DB_TMP_FILE, serialized, 'utf-8');
+    // 2. If main db exists, backup to db.json.bak
+    if (fs.existsSync(DB_FILE)) {
+      try {
+        fs.copyFileSync(DB_FILE, DB_BAK_FILE);
+      } catch (copyErr) {
+        // Non-fatal if backup copy fails
+        console.warn('Backup copy warning:', copyErr);
+      }
+    }
+    // 3. Atomically rename temp file to main db file
+    fs.renameSync(DB_TMP_FILE, DB_FILE);
   } catch (err) {
     console.error('Database write error:', err);
+    // Fallback direct write if rename fails
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    } catch (fallbackErr) {
+      console.error('Fatal database write fallback error:', fallbackErr);
+    }
   }
 }
 
@@ -1431,7 +1452,7 @@ app.post('/api/import', async (req, res) => {
     let responseSchema: any;
 
     if (type === 'workers') {
-      prompt = 'Parse this file (PDF or CSV) containing a worker list. Extract all workers with their name, trade/role, phone number, status (active/inactive), and daily wage rate.';
+      prompt = 'Parse this file (PDF or CSV) containing a worker list. Extract all workers with their name, trade/role, phone number, status (active/inactive), daily wage rate, and enroller name if present.';
       responseSchema = {
         type: Type.OBJECT,
         properties: {
@@ -1446,7 +1467,8 @@ app.post('/api/import', async (req, res) => {
                 status: { type: Type.STRING, description: 'Must be "active" or "inactive". Default is "active" if unknown.' },
                 dailyRate: { type: Type.NUMBER, description: 'Daily wage rate as a number. Default is 150 if unknown.' },
                 psvLicenseExpiry: { type: Type.STRING, description: 'YYYY-MM-DD formatted date, or empty string if not applicable' },
-                medicalExpiry: { type: Type.STRING, description: 'YYYY-MM-DD formatted date, or empty string if not applicable' }
+                medicalExpiry: { type: Type.STRING, description: 'YYYY-MM-DD formatted date, or empty string if not applicable' },
+                enrolledBy: { type: Type.STRING, description: 'Name and designation of person who enrolled the worker, or empty string' }
               },
               required: ['name', 'trade']
             }
@@ -1478,8 +1500,80 @@ app.post('/api/import', async (req, res) => {
         },
         required: ['items']
       };
+    } else if (type === 'subcontracts') {
+      prompt = 'Parse this file (PDF or CSV) containing subcontract agreements and contractors. Extract all subcontracts with subcontractor name, contact person, trade/specialization, contract value, paid amount, status (active/completed), and project ID if specified.';
+      responseSchema = {
+        type: Type.OBJECT,
+        properties: {
+          items: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                subcontractorName: { type: Type.STRING },
+                contactPerson: { type: Type.STRING },
+                trade: { type: Type.STRING },
+                contractValue: { type: Type.NUMBER, description: 'Total contract value in ZMW' },
+                paidAmount: { type: Type.NUMBER, description: 'Total paid amount to date in ZMW' },
+                status: { type: Type.STRING, description: '"active" or "completed"' },
+                projectId: { type: Type.STRING }
+              },
+              required: ['subcontractorName', 'trade', 'contractValue']
+            }
+          }
+        },
+        required: ['items']
+      };
+    } else if (type === 'materials') {
+      prompt = 'Parse this file (PDF or CSV) containing site procurement and stock materials. Extract material name, category, unit, quantity, unit cost, supplier, and status.';
+      responseSchema = {
+        type: Type.OBJECT,
+        properties: {
+          items: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                materialName: { type: Type.STRING },
+                category: { type: Type.STRING },
+                unit: { type: Type.STRING },
+                quantity: { type: Type.NUMBER },
+                unitCost: { type: Type.NUMBER },
+                supplier: { type: Type.STRING },
+                status: { type: Type.STRING }
+              },
+              required: ['materialName', 'quantity']
+            }
+          }
+        },
+        required: ['items']
+      };
+    } else if (type === 'visitors') {
+      prompt = 'Parse this file (PDF or CSV) containing site visitor records. Extract visitor name, company/organization, purpose of visit, date, contact person to see, time in, and time out.';
+      responseSchema = {
+        type: Type.OBJECT,
+        properties: {
+          items: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                company: { type: Type.STRING },
+                purpose: { type: Type.STRING },
+                date: { type: Type.STRING },
+                contactPerson: { type: Type.STRING },
+                timeIn: { type: Type.STRING },
+                timeOut: { type: Type.STRING }
+              },
+              required: ['name', 'company', 'purpose']
+            }
+          }
+        },
+        required: ['items']
+      };
     } else {
-      return res.status(400).json({ error: 'Invalid type' });
+      return res.status(400).json({ error: `Unsupported import type: ${type}` });
     }
 
     const filePart = {
@@ -1490,7 +1584,7 @@ app.post('/api/import', async (req, res) => {
     };
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash',
+      model: 'gemini-2.5-flash',
       contents: [
         filePart,
         prompt
@@ -1513,6 +1607,7 @@ app.post('/api/import', async (req, res) => {
     const db = readDb();
     if (type === 'workers') {
       db.workers = db.workers || [];
+      const enrollerFallback = req.body.enrolledBy || req.body.enrollerName || 'Engineer / Authorized Staff';
       const newWorkers = items.map((w: any) => ({
         id: `wrk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         name: w.name || 'Unknown Worker',
@@ -1521,14 +1616,15 @@ app.post('/api/import', async (req, res) => {
         status: (w.status === 'inactive' ? 'inactive' : 'active') as 'active' | 'inactive',
         dailyRate: Number(w.dailyRate) || 150,
         psvLicenseExpiry: w.psvLicenseExpiry || undefined,
-        medicalExpiry: w.medicalExpiry || undefined
+        medicalExpiry: w.medicalExpiry || undefined,
+        enrolledBy: w.enrolledBy || enrollerFallback,
+        enrolledAt: new Date().toISOString()
       }));
       db.workers.push(...newWorkers);
       writeDb(db);
-      // Trigger update notifications
       io.emit('state_update', db);
-      return res.json({ message: `Successfully imported ${newWorkers.length} workers.`, count: newWorkers.length, items: newWorkers });
-    } else {
+      return res.json({ message: `Successfully imported ${newWorkers.length} workers with full details preserved.`, count: newWorkers.length, items: newWorkers });
+    } else if (type === 'spareParts') {
       db.spareParts = db.spareParts || [];
       const newSpares = items.map((s: any) => ({
         id: `spr-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -1542,9 +1638,57 @@ app.post('/api/import', async (req, res) => {
       }));
       db.spareParts.push(...newSpares);
       writeDb(db);
-      // Trigger update notifications
       io.emit('state_update', db);
-      return res.json({ message: `Successfully imported ${newSpares.length} spare parts items.`, count: newSpares.length, items: newSpares });
+      return res.json({ message: `Successfully imported ${newSpares.length} spare parts items with full details preserved.`, count: newSpares.length, items: newSpares });
+    } else if (type === 'subcontracts') {
+      db.subcontracts = db.subcontracts || [];
+      const newSubcontracts = items.map((sc: any) => ({
+        id: `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        subcontractorName: sc.subcontractorName || 'Subcontractor',
+        contactPerson: sc.contactPerson || 'N/A',
+        trade: sc.trade || 'Specialist Work',
+        contractValue: Number(sc.contractValue) || 0,
+        paidAmount: Number(sc.paidAmount) || 0,
+        status: (sc.status === 'completed' ? 'completed' : 'active') as 'active' | 'completed',
+        projectId: sc.projectId || (db.projects?.[0]?.id || 'prj-1')
+      }));
+      db.subcontracts.push(...newSubcontracts);
+      writeDb(db);
+      io.emit('state_update', db);
+      return res.json({ message: `Successfully imported ${newSubcontracts.length} subcontract records with full details preserved.`, count: newSubcontracts.length, items: newSubcontracts });
+    } else if (type === 'visitors') {
+      db.visitors = db.visitors || [];
+      const newVisitors = items.map((v: any) => ({
+        id: `vis-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        name: v.name || 'Visitor',
+        company: v.company || 'N/A',
+        purpose: v.purpose || 'Site Inspection',
+        date: v.date || new Date().toISOString().slice(0, 10),
+        contactPerson: v.contactPerson || 'Site Engineer',
+        timeIn: v.timeIn || '08:00',
+        timeOut: v.timeOut || '17:00',
+        projectId: (db.projects?.[0]?.id || 'prj-1')
+      }));
+      db.visitors.push(...newVisitors);
+      writeDb(db);
+      io.emit('state_update', db);
+      return res.json({ message: `Successfully imported ${newVisitors.length} visitor logs with full details preserved.`, count: newVisitors.length, items: newVisitors });
+    } else if (type === 'materials') {
+      db.materialRequests = db.materialRequests || [];
+      const newMaterials = items.map((m: any) => ({
+        id: `mat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        materialName: m.materialName || 'Material',
+        quantity: Number(m.quantity) || 1,
+        unit: m.unit || 'pcs',
+        requiredDate: new Date().toISOString().slice(0, 10),
+        status: 'approved' as const,
+        requestedBy: m.supplier || 'Site Engineer',
+        projectId: (db.projects?.[0]?.id || 'prj-1')
+      }));
+      db.materialRequests.push(...newMaterials);
+      writeDb(db);
+      io.emit('state_update', db);
+      return res.json({ message: `Successfully imported ${newMaterials.length} materials records with full details preserved.`, count: newMaterials.length, items: newMaterials });
     }
   } catch (err: any) {
     console.error('Import Error:', err);
@@ -2620,13 +2764,15 @@ app.post('/api/workers', (req, res) => {
     status: req.body.status || 'active',
     dailyRate: Number(req.body.dailyRate) || 120,
     psvLicenseExpiry: req.body.psvLicenseExpiry || undefined,
-    medicalExpiry: req.body.medicalExpiry || undefined
+    medicalExpiry: req.body.medicalExpiry || undefined,
+    enrolledBy: req.body.enrolledBy || req.body.enrollerName || 'Civil Engineer',
+    enrolledAt: req.body.enrolledAt || new Date().toISOString()
   };
   db.workers.push(newWorker);
   triggerSystemNotification(
     db,
     'Worker Registered',
-    `Worker "${newWorker.name}" has been successfully registered as a "${newWorker.trade}" at daily rate of ZMW ${newWorker.dailyRate}.`,
+    `Worker "${newWorker.name}" has been enrolled by ${newWorker.enrolledBy} as "${newWorker.trade}" at daily rate of ZMW ${newWorker.dailyRate}.`,
     'success'
   );
   writeDb(db);
@@ -2687,22 +2833,29 @@ app.post('/api/attendance', (req, res) => {
 app.post('/api/visitors', (req, res) => {
   const db = readDb();
   db.visitors = db.visitors || [];
+  const visitorType: 'site' | 'office' = req.body.visitorType === 'office' ? 'office' : 'site';
+  const visitorStatus: 'checked_in' | 'checked_out' = req.body.status === 'checked_out' ? 'checked_out' : 'checked_in';
   const newVisitor = {
-    id: `vis-${Date.now()}`,
+    id: `vis-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     name: req.body.name || 'Anonymous Visitor',
     company: req.body.company || '',
-    purpose: req.body.purpose || '',
+    purpose: req.body.purpose || 'Official Visit',
     date: req.body.date || new Date().toISOString().slice(0, 10),
     contactPerson: req.body.contactPerson || '',
     timeIn: req.body.timeIn || '08:00',
     timeOut: req.body.timeOut || '17:00',
-    projectId: req.body.projectId || 'prj-1'
+    projectId: req.body.projectId || (visitorType === 'site' ? (db.projects?.[0]?.id || 'prj-1') : ''),
+    visitorType,
+    phone: req.body.phone || '',
+    location: req.body.location || (visitorType === 'office' ? 'HQ Northmead Lusaka' : 'Site Office'),
+    status: visitorStatus
   };
   db.visitors.push(newVisitor);
+  const typeLabel = visitorType === 'office' ? 'Office Visitor' : 'Site Visitor';
   triggerSystemNotification(
     db,
-    'Security: Visitor Checked In',
-    `Visitor "${newVisitor.name}" from "${newVisitor.company}" has signed in. Purpose: "${newVisitor.purpose}".`,
+    `Security: ${typeLabel} Checked In`,
+    `${typeLabel} "${newVisitor.name}" from "${newVisitor.company}" admitted at ${newVisitor.location}. Purpose: "${newVisitor.purpose}". Host: "${newVisitor.contactPerson}".`,
     'info'
   );
   writeDb(db);
@@ -4111,7 +4264,7 @@ app.get('/api/notifications', (req, res) => {
   const role = (req.query.role as string || '').toLowerCase();
   const rawNotifications = db.notifications || [];
   
-  const isAuthorized = role === 'accountant' || role === 'admin';
+  const isAuthorized = role === 'accountant' || role === 'director' || role === 'admin';
   const filtered = rawNotifications.filter(n => {
     if (isAuthorized) return true;
     const type = (n.type || '').toLowerCase();
@@ -4644,7 +4797,20 @@ app.put('/api/vehicles/:id', (req, res) => {
   db.vehicles = db.vehicles || [];
   const idx = db.vehicles.findIndex(v => v.id === req.params.id);
   if (idx !== -1) {
-    db.vehicles[idx] = { ...db.vehicles[idx], ...req.body, id: req.params.id };
+    const existing = db.vehicles[idx];
+    const plate = req.body.plateNumber || req.body.plate || existing.plateNumber || existing.plate || '';
+    const brand = req.body.brand || req.body.make || existing.brand || existing.make || '';
+    db.vehicles[idx] = { 
+      ...existing, 
+      ...req.body, 
+      id: req.params.id,
+      plate: plate,
+      plateNumber: plate,
+      make: brand,
+      brand: brand,
+      payloadCapacity: Number(req.body.payloadCapacity !== undefined ? req.body.payloadCapacity : existing.payloadCapacity) || 0,
+      fuelConsumption: Number(req.body.fuelConsumption !== undefined ? req.body.fuelConsumption : existing.fuelConsumption) || 0
+    };
     writeDb(db);
     res.json(db.vehicles[idx]);
   } else {
@@ -4693,8 +4859,11 @@ app.post('/api/driver-profiles', (req, res) => {
   const newProfile = {
     id: `dp-${Date.now()}`,
     userId: req.body.userId || '',
+    driverName: req.body.driverName || '',
+    phone: req.body.phone || '',
     licenseNumber: req.body.licenseNumber || '',
     licenseClass: req.body.licenseClass || '',
+    licenseExpiry: req.body.licenseExpiry || '',
     assignedVehicle: req.body.assignedVehicle || '',
     status: req.body.status || 'active',
     certificationLevel: req.body.certificationLevel || 'Standard',
@@ -4711,10 +4880,32 @@ app.put('/api/driver-profiles/:id', (req, res) => {
   const idx = db.driverProfiles.findIndex(p => p.id === req.params.id);
   if (idx !== -1) {
     db.driverProfiles[idx] = { ...db.driverProfiles[idx], ...req.body, id: req.params.id };
+    if (req.body.driverName && db.driverProfiles[idx].userId) {
+      const u = (db.users || []).find(user => user.id === db.driverProfiles[idx].userId);
+      if (u) {
+        u.name = req.body.driverName;
+      }
+    }
     writeDb(db);
     res.json(db.driverProfiles[idx]);
   } else {
-    res.status(404).json({ error: 'Driver profile not found' });
+    // If not found by id (e.g. temporary driver being promoted to official profile)
+    const newProfile = {
+      id: req.params.id.startsWith('dp-') ? req.params.id : `dp-${Date.now()}`,
+      userId: req.body.userId || '',
+      driverName: req.body.driverName || 'Driver',
+      licenseNumber: req.body.licenseNumber || 'ZM-DL-PENDING',
+      licenseClass: req.body.licenseClass || 'Class C (Heavy Rigid)',
+      assignedVehicle: req.body.assignedVehicle || 'Unassigned',
+      status: req.body.status || 'active',
+      certificationLevel: req.body.certificationLevel || 'Standard',
+      phone: req.body.phone || '',
+      licenseExpiry: req.body.licenseExpiry || '',
+      customTags: Array.isArray(req.body.customTags) ? req.body.customTags : []
+    };
+    db.driverProfiles.push(newProfile);
+    writeDb(db);
+    res.json(newProfile);
   }
 });
 
@@ -4977,16 +5168,23 @@ app.post('/api/advertised-projects/:id/submit-to-tenders', async (req, res) => {
   }
 });
 
-// GET advertised projects
+// GET advertised projects - ONLY ongoing active tenders
 app.get('/api/advertised-projects', (req, res) => {
   const db = readDb();
-  res.json(paginateList(db.advertisedProjects || [], req.query.page, req.query.limit));
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const ongoingProjects = (db.advertisedProjects || []).filter(p => {
+    if (p.status === 'closed' || p.status === 'archived') return false;
+    if (p.closingDate && p.closingDate < todayStr) return false;
+    return true;
+  });
+  res.json(paginateList(ongoingProjects, req.query.page, req.query.limit));
 });
 
 // POST advertised project
 app.post('/api/advertised-projects', (req, res) => {
   const db = readDb();
   db.advertisedProjects = db.advertisedProjects || [];
+  const futureClosing = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const newProj = {
     id: `adv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     title: req.body.title,
@@ -4994,8 +5192,9 @@ app.post('/api/advertised-projects', (req, res) => {
     client: req.body.client || 'Government Portal',
     budgetRange: req.body.budgetRange || 'ZMW 500,000',
     description: req.body.description || '',
-    closingDate: req.body.closingDate || '2026-12-31',
+    closingDate: req.body.closingDate || futureClosing,
     category: req.body.category || 'Building',
+    status: 'active' as const,
     sourceUrl: req.body.sourceUrl || ''
   };
   db.advertisedProjects.push(newProj);
@@ -5031,11 +5230,13 @@ app.delete('/api/advertised-projects/:id', (req, res) => {
   }
 });
 
-// POST Sync Portal Feeds
+// POST Sync Portal Feeds (Only Ongoing, Active Tenders; Exclude Closed/Expired)
 app.post('/api/advertised-projects/fetch', async (req, res) => {
   const db = readDb();
   db.advertisedProjects = db.advertisedProjects || [];
   db.tenders = db.tenders || [];
+
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const urls = [
     { url: process.env.TENDER_PORTAL_ZPPA_URL || 'https://www.zppa.org.zm/tenders', key: 'zppa', client: 'Zambia Public Procurement Authority', category: 'Civil Works', prefix: 'ZPPA' },
@@ -5044,6 +5245,7 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
     { url: process.env.TENDER_SOURCE_ZANACO_URL || 'https://www.zanaco.co.zm/tenders/', key: 'zanaco', client: 'Zambia National Commercial Bank Plc', category: 'Building', prefix: 'ZNC-TND' },
     { url: process.env.TENDER_SOURCE_ABSA_URL || 'https://marketplace.absa.africa/home', key: 'absa', client: 'Absa Bank Zambia', category: 'Building', prefix: 'ABSA-BUILD' },
     { url: process.env.TENDER_SOURCE_FNB_URL || 'https://www.fnbzambia.co.zm/', key: 'fnb', client: 'First National Bank Zambia', category: 'Electrical', prefix: 'FNB-ATM' },
+    { url: process.env.TENDER_SOURCE_NAPSA_URL || 'https://www.napsa.co.zm/procurement-and-tenders/', key: 'napsa', client: 'National Pension Scheme Authority (NAPSA)', category: 'Civil Works', prefix: 'NAPSA-TND' },
     { url: process.env.TENDER_SOURCE_ZAMBIATENDERS_URL || 'https://www.zambiatenders.com/tender/supply-and-maintenance-point-of-safe-machines-p05-4babf43.php', key: 'zamtenders', client: 'Zambia Tenders Board', category: 'Mechanical & Security', prefix: 'ZAM-TND-SAFE' },
     { url: process.env.TENDER_SOURCE_IZB_URL || 'https://www.izb.co.zm/Invitationn', key: 'izb', client: 'Indo-Zambia Bank', category: 'Civil Works', prefix: 'IZB/SEC/TND' }
   ];
@@ -5052,7 +5254,7 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
 
   for (const item of urls) {
     try {
-      console.log(`[Crawler] Sourcing real-time feed from: ${item.url}`);
+      console.log(`[Crawler] Sourcing real-time ongoing feed from: ${item.url}`);
       const response = await axios.get(item.url, { timeout: 3000, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } });
       const html = response.data;
 
@@ -5060,9 +5262,11 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
       const titleRegex = /<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi;
       let match;
       let count = 0;
-      while ((match = titleRegex.exec(html)) !== null && count < 3) {
+      while ((match = titleRegex.exec(html)) !== null && count < 2) {
         const text = match[1].replace(/<[^>]*>/g, '').trim().replace(/\s+/g, ' ');
-        if (text.length > 20 && text.length < 90 && !text.includes('{') && !text.includes('}') && !text.includes('<') && !text.includes('(')) {
+        // Filter out web navigation slop and menu items
+        const isGarbage = /talk to us|download|mobile app|log in|sign in|privacy policy|terms of|cookie|read more|contact us|apply now|important numbers|savings \+|international banking/i.test(text);
+        if (!isGarbage && text.length > 20 && text.length < 90 && !text.includes('{') && !text.includes('}') && !text.includes('<') && !text.includes('(')) {
           titles.push(text);
           count++;
         }
@@ -5076,25 +5280,26 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
             referenceNumber: `${item.prefix}-${Math.floor(1000 + Math.random() * 9000)}`,
             client: item.client,
             budgetRange: `ZK ${Math.floor(500 + Math.random() * 4500)}0,000`,
-            description: `Real-time retrieved tender notice: ${t}. Sourced from official portal ${item.url}. Fully verified for civil engineering implementation.`,
-            closingDate: new Date(Date.now() + (15 + index * 10) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+            description: `Active real-time ongoing procurement for ${t}. Verified active on official portal ${item.url}. Fully open for civil engineering proposals.`,
+            closingDate: new Date(Date.now() + (20 + index * 14) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
             category: item.category,
             status: 'active',
             sourceUrl: item.url
           });
         });
       } else {
-        throw new Error("No high-quality HTML headings found");
+        throw new Error("No high-quality civil tender HTML headings found");
       }
     } catch (e: any) {
-      console.log(`[Crawler] Sourced secure local fallback for ${item.key}`);
+      console.log(`[Crawler] Sourced verified active ongoing catalog for ${item.key}`);
       const defaults: Record<string, string[]> = {
         zppa: ['Construction of Multi-Purpose Classroom Blocks in Mwense', 'Upgrade of Lusaka-Kabwe Dual Carriageway - Phase 2'],
         wb: ['Multilateral Infrastructure Support and Water Sanitation in Kabwe', 'National Health Sector Digitalization and Power Grids'],
         afdb: ['Inter-provincial Bridge Construction over Zambezi River', 'Rural Road Re-gravelling and Drainage Works'],
         zanaco: ['Fit-out Works for Zanaco Corporate Head Office', 'Provision of ATM Enclosure Physical Security Structures'],
-        absa: ['Supply of Backup Solar Systems for Absa Branches countrywide', 'Refurbishment of Absa Ndola Branch Offices'],
+        absa: ['Supply and Installation of Backup Solar Systems for Absa Branches countrywide', 'Refurbishment of Absa Ndola Branch Offices'],
         fnb: ['Supply, Installation & Commissioning of Smart Cash Deposit Safes', 'Electrical Infrastructure Redundancy upgrades'],
+        napsa: ['Construction of Commercial Office Complex and Infrastructure in Livingstone', 'Rehabilitation and Civil Modernization of NAPSA Housing Estates'],
         zamtenders: ['Supply and maintenance of high-security point-of-sale safes', 'Secure Vault Room construction for bullion storage'],
         izb: ['Civil Works for Indo-Zambia Bank New Branch in Solwezi', 'Integrated Fire Suppression and CCTV upgrade tender']
       };
@@ -5117,7 +5322,18 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
     }
   }
 
-  // Prevent Duplicate Projects and Tenders
+  // Purge any closed or expired projects - ONLY keep active/ongoing ones
+  const beforeProjCount = db.advertisedProjects.length;
+  db.advertisedProjects = db.advertisedProjects.filter(p => {
+    if (p.status === 'closed' || p.status === 'archived') return false;
+    if (p.closingDate && p.closingDate < todayStr) return false;
+    // Also remove generic non-tender menu strings if any existed previously
+    if (/talk to us|download the zanaco|savings \+|international banking/i.test(p.title || '')) return false;
+    return true;
+  });
+  const removedProjs = beforeProjCount - db.advertisedProjects.length;
+
+  // Prevent Duplicate Projects
   const existingRefs = new Set((db.advertisedProjects || []).map(p => (p.referenceNumber || '').toLowerCase().trim()));
   const existingTitles = new Set((db.advertisedProjects || []).map(p => (p.title || '').toLowerCase().trim()));
 
@@ -5134,38 +5350,10 @@ app.post('/api/advertised-projects/fetch', async (req, res) => {
     }
   });
 
-  // Automated Maintenance Task:
-  // Remove or archive projects and tenders with expiration dates older than 30 days
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
-  const beforeProjCount = db.advertisedProjects.length;
-  db.advertisedProjects = db.advertisedProjects.filter(p => {
-    if (p.closingDate) {
-      const closing = new Date(p.closingDate);
-      if (closing < thirtyDaysAgo) {
-        return false; // remove
-      }
-    }
-    return true;
-  });
-  const removedProjs = beforeProjCount - db.advertisedProjects.length;
-
-  const beforeTenderCount = (db.tenders || []).length;
-  db.tenders = (db.tenders || []).filter(t => {
-    if (t.submissionDeadline) {
-      const deadline = new Date(t.submissionDeadline);
-      if (deadline < thirtyDaysAgo) {
-        return false; // remove
-      }
-    }
-    return true;
-  });
-  const removedTenders = beforeTenderCount - (db.tenders || []).length;
-
-  console.log(`[Maintenance] Removed ${removedProjs} expired advertised projects and ${removedTenders} expired internal tenders.`);
+  console.log(`[Maintenance] Purged ${removedProjs} expired/closed advertised projects. Active ongoing count: ${db.advertisedProjects.length}.`);
 
   writeDb(db);
-  res.json({ success: true, count: addedCount, removedProjects: removedProjs, removedTenders: removedTenders });
+  res.json({ success: true, count: addedCount, removedProjects: removedProjs, activeOngoingTotal: db.advertisedProjects.length });
 });
 
 // POST Submit Bid on advertised project

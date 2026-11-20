@@ -18,7 +18,9 @@ import {
   Save, 
   X,
   Plus,
-  MessageSquare
+  MessageSquare,
+  Loader2,
+  ExternalLink
 } from 'lucide-react';
 
 interface FieldConfig {
@@ -36,6 +38,8 @@ interface SharePrintUploadDownloadToolbarProps {
   onUpdateItem?: (updatedItem: any) => void;
   onAddItem?: () => void;
   customCsvTemplate?: string;
+  importType?: 'workers' | 'spareParts' | 'subcontracts' | 'materials' | 'visitors' | 'generic';
+  enrolledBy?: string;
 }
 
 const SharePrintUploadDownloadToolbar = React.memo(({
@@ -45,7 +49,9 @@ const SharePrintUploadDownloadToolbar = React.memo(({
   onUpload,
   onUpdateItem,
   onAddItem,
-  customCsvTemplate
+  customCsvTemplate,
+  importType,
+  enrolledBy
 }: SharePrintUploadDownloadToolbarProps) => {
   // Modal states
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -59,6 +65,14 @@ const SharePrintUploadDownloadToolbar = React.memo(({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const [parsedPreview, setParsedPreview] = useState<any[]>([]);
+  const [uploadedDoc, setUploadedDoc] = useState<{
+    name: string;
+    size: number;
+    url: string;
+    isPdf: boolean;
+    type: string;
+  } | null>(null);
+  const [isParsingDoc, setIsParsingDoc] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Bluetooth features
@@ -142,13 +156,79 @@ const SharePrintUploadDownloadToolbar = React.memo(({
   };
 
   const handleFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      setPasteContent(text);
-      parseCSV(text);
-    };
-    reader.readAsText(file);
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const docUrl = URL.createObjectURL(file);
+    setUploadedDoc({
+      name: file.name,
+      size: file.size,
+      url: docUrl,
+      isPdf: isPdf,
+      type: file.type || (isPdf ? 'application/pdf' : 'text/csv')
+    });
+
+    if (isPdf) {
+      setIsParsingDoc(true);
+      setUploadError(null);
+      setUploadSuccess('Document loaded. Processing PDF extraction with full quality & formatting preservation...');
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const dataUrl = e.target?.result as string;
+          const commaIndex = dataUrl.indexOf(',');
+          const base64 = commaIndex !== -1 ? dataUrl.substring(commaIndex + 1) : dataUrl;
+
+          let targetType = importType;
+          if (!targetType) {
+            const lowerTitle = title.toLowerCase();
+            if (lowerTitle.includes('worker') || lowerTitle.includes('labor')) targetType = 'workers';
+            else if (lowerTitle.includes('subcontract')) targetType = 'subcontracts';
+            else if (lowerTitle.includes('spare') || lowerTitle.includes('part')) targetType = 'spareParts';
+            else if (lowerTitle.includes('material') || lowerTitle.includes('procurement')) targetType = 'materials';
+            else if (lowerTitle.includes('visitor')) targetType = 'visitors';
+            else targetType = 'workers';
+          }
+
+          const res = await fetch('/api/import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: targetType,
+              base64: base64,
+              mimeType: 'application/pdf',
+              enrolledBy: enrolledBy || 'Civil Engineer'
+            })
+          });
+
+          if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || 'Failed to extract PDF data');
+          }
+
+          const resData = await res.json();
+          const items = resData.items || [];
+          if (items.length > 0) {
+            setParsedPreview(items);
+            setUploadSuccess(`Successfully extracted ${items.length} records from "${file.name}" with full quality, tables, and details preserved!`);
+          } else {
+            setUploadError('No tabular records found in the uploaded PDF.');
+          }
+        } catch (err: any) {
+          setUploadError(err.message || 'PDF parsing failed.');
+        } finally {
+          setIsParsingDoc(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target?.result as string;
+        setPasteContent(text);
+        parseCSV(text);
+      };
+      reader.readAsText(file);
+    }
   };
 
   const parseCSV = (text: string) => {
@@ -163,7 +243,10 @@ const SharePrintUploadDownloadToolbar = React.memo(({
           const items = Array.isArray(parsed) ? parsed : [parsed];
           const tempPreview: any[] = [];
           items.forEach((item, index) => {
-            const rowObj: Record<string, any> = { id: item.id || `imp-${Date.now()}-${index}` };
+            const rowObj: Record<string, any> = { 
+              id: item.id || `imp-${Date.now()}-${index}`,
+              ...item
+            };
             fields.forEach(field => {
               const matchedKey = Object.keys(item).find(
                 k => k.toLowerCase() === field.key.toLowerCase() || k.toLowerCase() === field.label.toLowerCase()
@@ -176,8 +259,8 @@ const SharePrintUploadDownloadToolbar = React.memo(({
                   val = val === true || String(val).toLowerCase() === 'true' || String(val) === '1' || String(val).toLowerCase() === 'yes';
                 }
                 rowObj[field.key] = val;
-              } else {
-                rowObj[field.key] = field.type === 'number' ? 0 : field.type === 'boolean' ? false : '';
+              } else if (field.key === 'enrolledBy' && enrolledBy) {
+                rowObj[field.key] = enrolledBy;
               }
             });
             tempPreview.push(rowObj);
@@ -219,6 +302,8 @@ const SharePrintUploadDownloadToolbar = React.memo(({
               val = val.toLowerCase() === 'true' || val === '1' || val.toLowerCase() === 'yes';
             }
             rowObj[field.key] = val;
+          } else if (field.key === 'enrolledBy' && enrolledBy) {
+            rowObj[field.key] = enrolledBy;
           } else {
             rowObj[field.key] = field.type === 'number' ? 0 : field.type === 'boolean' ? false : '';
           }
@@ -241,12 +326,16 @@ const SharePrintUploadDownloadToolbar = React.memo(({
     if (parsedPreview.length === 0) return;
     if (onUpload) {
       onUpload(parsedPreview);
-      setUploadSuccess(`Successfully imported ${parsedPreview.length} records!`);
+      setUploadSuccess(`Successfully imported ${parsedPreview.length} records with full details preserved!`);
       setTimeout(() => {
         setShowUploadModal(false);
         setParsedPreview([]);
         setPasteContent('');
         setUploadSuccess(null);
+        if (uploadedDoc?.url) {
+          URL.revokeObjectURL(uploadedDoc.url);
+        }
+        setUploadedDoc(null);
       }, 1500);
     }
   };
@@ -649,9 +738,9 @@ const SharePrintUploadDownloadToolbar = React.memo(({
               <div>
                 <h3 className="text-sm font-bold flex items-center gap-2">
                   <Upload className="h-4.5 w-4.5 text-amber-400 animate-pulse" />
-                  Upload & Import certified CSV
+                  Upload & Import Documents (PDF & CSV)
                 </h3>
-                <p className="text-[10px] text-slate-300 mt-0.5">Drag & drop files or paste CSV data with dynamic validation</p>
+                <p className="text-[10px] text-slate-300 mt-0.5">High-fidelity document rendering with table preservation and field extraction</p>
               </div>
               <button 
                 onClick={() => {
@@ -660,6 +749,8 @@ const SharePrintUploadDownloadToolbar = React.memo(({
                   setPasteContent('');
                   setUploadError(null);
                   setUploadSuccess(null);
+                  if (uploadedDoc?.url) URL.revokeObjectURL(uploadedDoc.url);
+                  setUploadedDoc(null);
                 }}
                 className="p-1 hover:bg-white/10 rounded-lg text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
@@ -670,12 +761,12 @@ const SharePrintUploadDownloadToolbar = React.memo(({
             <div className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
               {/* Template instructions */}
               <div className="bg-slate-50 border border-slate-150 p-3.5 rounded-xl text-slate-600 space-y-2">
-                <span className="text-[10px] text-slate-400 block font-bold uppercase tracking-wider">Required CSV Columns Template</span>
+                <span className="text-[10px] text-slate-400 block font-bold uppercase tracking-wider">Required Columns / Ledger Schema</span>
                 <p className="font-mono text-[10px] bg-slate-950 text-sky-400 p-2 rounded-lg leading-normal truncate select-all">
                   {customCsvTemplate || fields.map(f => f.label).join(',')}
                 </p>
                 <p className="text-[10px] leading-relaxed">
-                  Make sure the column headers match exactly. The system will map these values and auto-inject them into the current active ERP collection.
+                  Upload any document sheet or PDF. The system will display the original document in high fidelity, extract all table rows, and preserve every detail into the ledger.
                 </p>
               </div>
 
@@ -696,19 +787,79 @@ const SharePrintUploadDownloadToolbar = React.memo(({
                   type="file" 
                   ref={fileInputRef} 
                   onChange={handleFileInput} 
-                  accept="*" 
+                  accept=".csv,.pdf,.txt,.json" 
                   className="hidden" 
                 />
-                <Upload className="h-8 w-8 text-slate-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                <p className="font-bold text-slate-700">Drag & Drop your CSV or data file here or <span className="text-sky-600 underline">Browse</span></p>
-                <p className="text-[10px] text-slate-400 mt-1">Supports any spreadsheet, JSON, text, or database import formats</p>
+                <Upload className="h-8 w-8 text-sky-500 mx-auto mb-2 group-hover:scale-110 transition-transform" />
+                <p className="font-bold text-slate-700">Drag & Drop your PDF document, CSV, or spreadsheet here or <span className="text-sky-600 underline">Browse</span></p>
+                <p className="text-[10px] text-slate-400 mt-1">Preserves document formatting, columns, wage rates, and full records</p>
               </div>
+
+              {/* High-Fidelity Original Document Viewer */}
+              {uploadedDoc && (
+                <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3 shadow-md">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-amber-400 shrink-0" />
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-100 truncate max-w-xs sm:max-w-md">
+                          {uploadedDoc.name}
+                        </h4>
+                        <p className="text-[10px] text-slate-400 font-mono">
+                          {(uploadedDoc.size / 1024).toFixed(1)} KB • {uploadedDoc.isPdf ? 'Certified PDF Document (Full Quality Preserved)' : 'Structured Data Sheet'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => window.open(uploadedDoc.url, '_blank')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-white rounded-lg text-[10px] font-bold transition-colors cursor-pointer border border-slate-700 self-start sm:self-auto"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Inspect Full Document ↗</span>
+                    </button>
+                  </div>
+
+                  {uploadedDoc.isPdf ? (
+                    <div className="w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-inner">
+                      <object
+                        data={uploadedDoc.url}
+                        type="application/pdf"
+                        className="w-full h-72 sm:h-80"
+                      >
+                        <div className="p-6 text-center text-slate-400 text-xs">
+                          <p>Embedded preview requires PDF viewer.</p>
+                          <a
+                            href={uploadedDoc.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-2 inline-block text-sky-400 underline font-bold"
+                          >
+                            Click to Open & View PDF in New Tab
+                          </a>
+                        </div>
+                      </object>
+                    </div>
+                  ) : (
+                    <div className="w-full bg-slate-950 rounded-xl p-3 max-h-48 overflow-y-auto font-mono text-[10px] text-emerald-400 border border-slate-800 whitespace-pre">
+                      {pasteContent.slice(0, 2000) || 'Raw Document Source Loaded.'}
+                    </div>
+                  )}
+
+                  {isParsingDoc && (
+                    <div className="flex items-center gap-2 text-sky-400 text-xs font-bold bg-sky-950/60 p-2.5 rounded-xl border border-sky-900/50">
+                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                      <span>Preserving document tables & extracting exact records...</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Or manual paste */}
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Or Paste Raw CSV Data Directly</label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={pasteContent}
                   onChange={(e) => {
                     setPasteContent(e.target.value);

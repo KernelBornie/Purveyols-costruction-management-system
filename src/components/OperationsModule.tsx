@@ -1119,6 +1119,15 @@ export default function OperationsModule({
   const [newWorkerRate, setNewWorkerRate] = useState('150');
   const [newWorkerPSVExpiry, setNewWorkerPSVExpiry] = useState('');
   const [newWorkerMedicalExpiry, setNewWorkerMedicalExpiry] = useState('');
+  const [newWorkerEnroller, setNewWorkerEnroller] = useState(currentUser?.name ? `${currentUser.name} (${currentUser.role || 'Staff'})` : 'Civil Engineer');
+  const [bulkImportDoc, setBulkImportDoc] = useState<{
+    type: 'workers' | 'spareParts';
+    name: string;
+    url: string;
+    isPdf: boolean;
+    count: number;
+    items: any[];
+  } | null>(null);
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selectedQRWorker, setSelectedQRWorker] = useState<Worker | null>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -1134,6 +1143,12 @@ export default function OperationsModule({
   const [newVisitorCompany, setNewVisitorCompany] = useState('');
   const [newVisitorPurpose, setNewVisitorPurpose] = useState('');
   const [newVisitorContact, setNewVisitorContact] = useState('');
+  const [newVisitorType, setNewVisitorType] = useState<'site' | 'office'>('site');
+  const [newVisitorPhone, setNewVisitorPhone] = useState('');
+  const [newVisitorLocation, setNewVisitorLocation] = useState('Main Construction Site');
+  const [newVisitorTimeIn, setNewVisitorTimeIn] = useState(() => new Date().toTimeString().slice(0, 5));
+  const [newVisitorTimeOut, setNewVisitorTimeOut] = useState('17:00');
+  const [visitorFilterTab, setVisitorFilterTab] = useState<'all' | 'site' | 'office'>('all');
   const [newSafetyInspector, setNewSafetyInspector] = useState(currentUser.name);
   const [newSafetyHazards, setNewSafetyHazards] = useState('');
   const [newSafetyIncidents, setNewSafetyIncidents] = useState('None');
@@ -1517,6 +1532,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
       return;
     }
     try {
+      const enroller = newWorkerEnroller || (currentUser?.name ? `${currentUser.name} (${currentUser.role || 'Staff'})` : 'Civil Engineer');
       const payload = {
         name: newWorkerName,
         trade: newWorkerTrade,
@@ -1524,7 +1540,8 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
         status: 'active',
         dailyRate: parseFloat(newWorkerRate) || 120,
         psvLicenseExpiry: newWorkerPSVExpiry || undefined,
-        medicalExpiry: newWorkerMedicalExpiry || undefined
+        medicalExpiry: newWorkerMedicalExpiry || undefined,
+        enrolledBy: enroller
       };
       const res = await fetch('/api/workers', {
         method: 'POST',
@@ -1540,12 +1557,13 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
       setSuccessState({
         formType: 'Labor Registration',
         title: 'Field Worker Registered',
-        message: `Worker ${payload.name} has been successfully registered and active daily rate has been locked in the operational system.`,
+        message: `Worker ${payload.name} has been enrolled by ${payload.enrolledBy} and active daily rate has been locked in the operational system.`,
         details: {
           'Full Name': payload.name,
           'Trade Specialization': payload.trade,
           'Phone Number': payload.phone,
           'Daily Wage Rate': formatZMW(payload.dailyRate),
+          'Enrolled By': payload.enrolledBy,
           'PSV License Expiry': payload.psvLicenseExpiry || 'Not Provided',
           'Medical Certificate Expiry': payload.medicalExpiry || 'Not Provided'
         }
@@ -1664,12 +1682,16 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
       const payload = {
         name: newVisitorName,
         company: newVisitorCompany,
-        purpose: newVisitorPurpose,
+        purpose: newVisitorPurpose || 'Official Consultation',
         date: attendanceDate,
         contactPerson: newVisitorContact || currentUser.name,
-        timeIn: '09:00',
-        timeOut: '12:00',
-        projectId: state.projects?.[0]?.id || 'prj-1'
+        timeIn: newVisitorTimeIn || new Date().toTimeString().slice(0, 5),
+        timeOut: newVisitorTimeOut || '17:00',
+        visitorType: newVisitorType,
+        phone: newVisitorPhone,
+        location: newVisitorLocation || (newVisitorType === 'office' ? 'HQ Northmead Lusaka' : 'Main Construction Site'),
+        status: 'checked_in' as const,
+        projectId: newVisitorType === 'site' ? (state.projects?.[0]?.id || 'prj-1') : ''
       };
       const res = await fetch('/api/visitors', {
         method: 'POST',
@@ -1680,18 +1702,41 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
       setNewVisitorName('');
       setNewVisitorCompany('');
       setNewVisitorPurpose('');
+      setNewVisitorPhone('');
       await onRefreshState();
       setSuccessState({
-        formType: 'Visitor Log',
-        title: 'Visitor Admission Saved',
+        formType: newVisitorType === 'office' ? 'Office Visitor Log' : 'Site Visitor Log',
+        title: `${newVisitorType === 'office' ? 'Office' : 'Site'} Visitor Admission Saved`,
         message: `Authorized access for the guest company representative has been recorded and stamped.`,
         details: {
+          'Visitor Type': newVisitorType === 'office' ? 'Office Visitor' : 'Site Visitor',
           'Visitor Name': payload.name,
           'Organization': payload.company,
-          'Visiting Purpose': payload.purpose || 'General Consultation',
+          'Location': payload.location,
+          'Visit Time': `${payload.timeIn} - ${payload.timeOut}`,
+          'Visiting Purpose': payload.purpose,
           'Host Personnel': payload.contactPerson
         }
       });
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleCheckOutVisitor = async (visitor: VisitorLog) => {
+    try {
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const res = await fetch(`/api/visitors/${visitor.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...visitor,
+          timeOut: nowTime,
+          status: 'checked_out'
+        })
+      });
+      if (!res.ok) throw new Error('Failed to check out visitor.');
+      await onRefreshState();
     } catch (err: any) {
       alert(err.message);
     }
@@ -2078,12 +2123,13 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
         const base64 = dataUrl.substring(commaIndex + 1);
         const mimeType = file.type || (file.name.endsWith('.csv') ? 'text/csv' : 'application/pdf');
 
+        const enroller = currentUser?.name ? `${currentUser.name} (${currentUser.role || 'Staff'})` : 'Civil Engineer';
         const res = await fetch('/api/import', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ type, base64, mimeType })
+          body: JSON.stringify({ type, base64, mimeType, enrolledBy: enroller })
         });
 
         if (!res.ok) {
@@ -2092,6 +2138,15 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
         }
 
         const data = await res.json();
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        setBulkImportDoc({
+          type,
+          name: file.name,
+          url: URL.createObjectURL(file),
+          isPdf,
+          count: data.count || (data.items || []).length,
+          items: data.items || []
+        });
         setImportSuccess(data.message || `Successfully imported items into the ERP.`);
         await onRefreshState();
       } catch (err: any) {
@@ -2117,6 +2172,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
   // Workers
   const handleUploadWorkers = async (importedData: any[]) => {
     try {
+      const enroller = currentUser?.name ? `${currentUser.name} (${currentUser.role || 'Staff'})` : 'Civil Engineer';
       for (const row of importedData) {
         await fetch('/api/workers', {
           method: 'POST',
@@ -2126,12 +2182,15 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
             trade: row.trade || 'General Laborer',
             phone: row.phone || '+260 977 123456',
             dailyRate: parseFloat(row.dailyRate) || 120,
-            status: row.status || 'active'
+            status: row.status || 'active',
+            enrolledBy: row.enrolledBy || enroller,
+            psvLicenseExpiry: row.psvLicenseExpiry,
+            medicalExpiry: row.medicalExpiry
           })
         });
       }
       await onRefreshState();
-      alert(`Successfully imported ${importedData.length} workers.`);
+      alert(`Successfully imported ${importedData.length} workers with all details preserved.`);
     } catch (err: any) {
       alert(`Import failed: ${err.message}`);
     }
@@ -2470,6 +2529,31 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                   )}
                 </div>
               </div>
+
+              {bulkImportDoc && bulkImportDoc.type === 'workers' && (
+                <div className="bg-slate-900 rounded-xl p-4 border border-teal-500/30 text-white space-y-3 mt-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-teal-400" />
+                      <span className="font-bold text-xs">{bulkImportDoc.name} ({bulkImportDoc.count} workers enrolled with full quality preserved)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => window.open(bulkImportDoc.url, '_blank')}
+                      className="text-xs text-sky-400 hover:text-sky-300 font-bold underline cursor-pointer"
+                    >
+                      View Original Fullscreen ↗
+                    </button>
+                  </div>
+                  {bulkImportDoc.isPdf ? (
+                    <object data={bulkImportDoc.url} type="application/pdf" className="w-full h-64 rounded-lg bg-white border border-slate-800" />
+                  ) : (
+                    <div className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono text-[11px] max-h-40 overflow-y-auto">
+                      {JSON.stringify(bulkImportDoc.items, null, 2)}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <SharePrintUploadDownloadToolbar
@@ -2477,14 +2561,17 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
               data={state.workers || []}
               onUpload={handleUploadWorkers}
               onUpdateItem={handleUpdateWorker}
+              importType="workers"
+              enrolledBy={currentUser?.name ? `${currentUser.name} (${currentUser.role || 'Staff'})` : 'Civil Engineer'}
               fields={[
                 { key: 'name', label: 'Full Name', type: 'string' },
                 { key: 'trade', label: 'Trade', type: 'string' },
                 { key: 'phone', label: 'Phone', type: 'string' },
                 { key: 'dailyRate', label: 'Daily Rate', type: 'number' },
+                { key: 'enrolledBy', label: 'Enrolled By', type: 'string' },
                 { key: 'status', label: 'Status', type: 'string' }
               ]}
-              customCsvTemplate="Full Name,Trade,Phone,Daily Rate,Status"
+              customCsvTemplate="Full Name,Trade,Phone,Daily Rate,Enrolled By,Status"
             />
 
             {/* Visual Analytics Row */}
@@ -2817,6 +2904,17 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                       className="w-full bg-white border border-slate-200 text-slate-800 rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500"
                     />
                   </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Enrolled By (Engineer / Supervisor)</label>
+                    <input
+                      type="text"
+                      required
+                      value={newWorkerEnroller}
+                      onChange={(e) => setNewWorkerEnroller(e.target.value)}
+                      placeholder="e.g. Kelvin Banda (Civil Engineer)"
+                      className="w-full bg-white border border-slate-200 text-slate-800 rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    />
+                  </div>
                   <button
                     type="submit"
                     className="w-full bg-sky-500 hover:bg-sky-600 text-slate-900 font-bold py-2 rounded-xl text-xs transition-colors cursor-pointer"
@@ -2859,6 +2957,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                         <th className="p-4">Name</th>
                         <th className="p-4">Trade</th>
                         <th className="p-4">Daily Rate</th>
+                        <th className="p-4">Enrolled By</th>
                         <th className="p-4">Continuous Check-In</th>
                         <th className="p-4">Roster Status</th>
                         <th className="p-4 text-center">QR Code & Credentials</th>
@@ -2877,6 +2976,14 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                             <td className="p-4 font-bold text-slate-800">{worker.name}</td>
                             <td className="p-4 text-slate-600 font-medium">{worker.trade}</td>
                             <td className="p-4 font-mono font-semibold text-slate-700">{formatZMW(worker.dailyRate)}</td>
+                            <td className="p-4">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-slate-800 text-[11px]">{worker.enrolledBy || 'Civil Engineer'}</span>
+                                {worker.enrolledAt && (
+                                  <span className="text-[9px] text-slate-400 font-mono">{new Date(worker.enrolledAt).toLocaleDateString()}</span>
+                                )}
+                              </div>
+                            </td>
                             <td className="p-4">
                               <select
                                 value={worker.checkedInProjectId || ''}
@@ -3022,6 +3129,9 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                           <div>
                             <h4 className="font-bold text-slate-850 text-xs uppercase">{worker.name}</h4>
                             <span className="text-[10px] text-slate-500 font-semibold">{worker.trade}</span>
+                            <div className="text-[9px] text-slate-400 font-medium mt-0.5">
+                              Enrolled by: <span className="font-semibold text-sky-700">{worker.enrolledBy || 'Civil Engineer'}</span>
+                            </div>
                           </div>
                           <div className="flex flex-col items-end gap-1">
                             <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
@@ -3780,92 +3890,236 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                   </div>
                 </div>
 
-                {/* Visitors section */}
+                {/* Visitors section: Site & Office Visitors */}
                 <div className="space-y-4 border-t border-slate-100 pt-6">
                   <SharePrintUploadDownloadToolbar
-                    title="Site Visitors Registry"
+                    title="Site & Office Visitors Registry"
                     data={state.visitors || []}
                     onUpload={handleUploadVisitors}
                     onUpdateItem={handleUpdateVisitor}
                     fields={[
+                      { key: 'visitorType', label: 'Visitor Type (site/office)', type: 'string' },
                       { key: 'name', label: 'Visitor Name', type: 'string' },
                       { key: 'company', label: 'Company', type: 'string' },
+                      { key: 'phone', label: 'Phone', type: 'string' },
+                      { key: 'location', label: 'Location / Site', type: 'string' },
                       { key: 'purpose', label: 'Purpose', type: 'string' },
-                      { key: 'contactPerson', label: 'Contact Person', type: 'string' },
+                      { key: 'contactPerson', label: 'Host / Escort', type: 'string' },
+                      { key: 'date', label: 'Visit Date', type: 'string' },
                       { key: 'timeIn', label: 'Time In', type: 'string' },
                       { key: 'timeOut', label: 'Time Out', type: 'string' }
                     ]}
-                    customCsvTemplate="Visitor Name,Company,Purpose,Contact Person,Time In,Time Out"
+                    customCsvTemplate="Visitor Type,Visitor Name,Company,Phone,Location,Purpose,Host,Date,Time In,Time Out"
                   />
-                  <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                    <Users className="h-4.5 w-4.5 text-sky-500" />
-                    Site Visitors Registry Logbook
-                  </h3>
-                  <form onSubmit={handleAddVisitor} className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                    <input
-                      type="text"
-                      placeholder="Visitor Name"
-                      value={newVisitorName}
-                      onChange={(e) => setNewVisitorName(e.target.value)}
-                      className="bg-white border border-slate-200 rounded-lg p-2 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Company"
-                      value={newVisitorCompany}
-                      onChange={(e) => setNewVisitorCompany(e.target.value)}
-                      className="bg-white border border-slate-200 rounded-lg p-2 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Purpose of visit"
-                      value={newVisitorPurpose}
-                      onChange={(e) => setNewVisitorPurpose(e.target.value)}
-                      className="bg-white border border-slate-200 rounded-lg p-2 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Contact Person"
-                      value={newVisitorContact}
-                      onChange={(e) => setNewVisitorContact(e.target.value)}
-                      className="bg-white border border-slate-200 rounded-lg p-2 text-xs"
-                    />
-                    <button
-                      type="submit"
-                      className="sm:col-span-2 bg-sky-500 hover:bg-sky-600 text-slate-900 font-bold py-2 rounded-xl text-xs transition-colors cursor-pointer"
-                    >
-                      Record Visitor Entry
-                    </button>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <Users className="h-4.5 w-4.5 text-sky-500" />
+                      Site & Office Visitors Registry Logbook
+                    </h3>
+                    <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setVisitorFilterTab('all')}
+                        className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${visitorFilterTab === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                      >
+                        All ({(state.visitors || []).length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisitorFilterTab('site')}
+                        className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${visitorFilterTab === 'site' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                      >
+                        Site Visitors ({(state.visitors || []).filter(v => (v.visitorType || 'site') === 'site').length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisitorFilterTab('office')}
+                        className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${visitorFilterTab === 'office' ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                      >
+                        Office Visitors ({(state.visitors || []).filter(v => v.visitorType === 'office').length})
+                      </button>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleAddVisitor} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Visitor Category</label>
+                      <select
+                        value={newVisitorType}
+                        onChange={(e) => {
+                          const val = e.target.value as 'site' | 'office';
+                          setNewVisitorType(val);
+                          setNewVisitorLocation(val === 'office' ? 'HQ Northmead Lusaka' : 'Main Construction Site');
+                        }}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold"
+                      >
+                        <option value="site">Site Visitor (Project Field)</option>
+                        <option value="office">Office Visitor (Headquarters)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Visitor Name *</label>
+                      <input
+                        type="text"
+                        placeholder="Full Name"
+                        value={newVisitorName}
+                        onChange={(e) => setNewVisitorName(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Company / Organization *</label>
+                      <input
+                        type="text"
+                        placeholder="Company Name"
+                        value={newVisitorCompany}
+                        onChange={(e) => setNewVisitorCompany(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Phone Number</label>
+                      <input
+                        type="text"
+                        placeholder="+260 97X XXX XXX"
+                        value={newVisitorPhone}
+                        onChange={(e) => setNewVisitorPhone(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Location / Site</label>
+                      <input
+                        type="text"
+                        placeholder={newVisitorType === 'office' ? 'HQ Reception / Boardroom' : 'Project Site Name'}
+                        value={newVisitorLocation}
+                        onChange={(e) => setNewVisitorLocation(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Host / Person Visited</label>
+                      <input
+                        type="text"
+                        placeholder="Host Staff Name"
+                        value={newVisitorContact}
+                        onChange={(e) => setNewVisitorContact(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-1">
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Purpose of Visit</label>
+                      <input
+                        type="text"
+                        placeholder="Inspection, Delivery, Tender Meeting..."
+                        value={newVisitorPurpose}
+                        onChange={(e) => setNewVisitorPurpose(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Time In</label>
+                        <input
+                          type="time"
+                          value={newVisitorTimeIn}
+                          onChange={(e) => setNewVisitorTimeIn(e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Expected Out</label>
+                        <input
+                          type="time"
+                          value={newVisitorTimeOut}
+                          onChange={(e) => setNewVisitorTimeOut(e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="submit"
+                        className="w-full bg-sky-500 hover:bg-sky-600 text-slate-900 font-bold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                      >
+                        Record {newVisitorType === 'office' ? 'Office' : 'Site'} Visitor Entry
+                      </button>
+                    </div>
                   </form>
 
                   <div className="bg-white rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
-                    {(state.visitors || []).map(v => (
-                      <div key={v.id} className="p-3 text-xs flex justify-between items-center hover:bg-slate-50/50">
-                        <div>
-                          <p className="font-bold text-slate-800">{v.name} ({v.company})</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Purpose: {v.purpose} | Escort: {v.contactPerson}</p>
-                          <div className="flex items-center gap-2 mt-1.5">
-                            <button
-                              onClick={() => setEditingItem({ id: v.id, type: 'visitor', data: v })}
-                              className="text-[9px] font-bold text-sky-600 hover:underline cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                            {isTopStaff && (
-                              <button
-                                onClick={() => handleDeleteItem('visitors', v.id)}
-                                className="text-[9px] font-bold text-rose-600 hover:underline cursor-pointer"
-                              >
-                                Delete
-                              </button>
-                            )}
+                    {(() => {
+                      const filteredVisitors = (state.visitors || []).filter(v => {
+                        if (visitorFilterTab === 'all') return true;
+                        return (v.visitorType || 'site') === visitorFilterTab;
+                      });
+                      if (filteredVisitors.length === 0) {
+                        return (
+                          <div className="p-8 text-center text-xs text-slate-400">
+                            No {visitorFilterTab === 'all' ? '' : `${visitorFilterTab} `}visitors recorded yet.
                           </div>
-                        </div>
-                        <span className="text-[10px] bg-slate-100 text-slate-600 font-mono py-0.5 px-2 rounded-md">
-                          Time: {v.timeIn} - {v.timeOut}
-                        </span>
-                      </div>
-                    ))}
+                        );
+                      }
+                      return filteredVisitors.map(v => {
+                        const isOffice = v.visitorType === 'office';
+                        const isCheckedOut = v.status === 'checked_out';
+                        return (
+                          <div key={v.id} className="p-3.5 text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-slate-50/60">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${isOffice ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`}>
+                                  {isOffice ? 'Office Visitor' : 'Site Visitor'}
+                                </span>
+                                <span className="font-bold text-slate-900 text-sm">{v.name}</span>
+                                <span className="text-slate-500 font-medium">({v.company})</span>
+                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${isCheckedOut ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-700'}`}>
+                                  {isCheckedOut ? 'Checked Out' : 'On Premises'}
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
+                                <span><strong>Purpose:</strong> {v.purpose || 'General Visit'}</span>
+                                <span><strong>Host/Escort:</strong> {v.contactPerson || 'Reception'}</span>
+                                {v.location && <span><strong>Location:</strong> {v.location}</span>}
+                                {v.phone && <span className="font-mono"><strong>Phone:</strong> {v.phone}</span>}
+                              </div>
+                              <div className="flex items-center gap-3 pt-1">
+                                {!isCheckedOut && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCheckOutVisitor(v)}
+                                    className="text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded cursor-pointer"
+                                  >
+                                    Check Out Now
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingItem({ id: v.id, type: 'visitor', data: v })}
+                                  className="text-[10px] font-bold text-sky-600 hover:underline cursor-pointer"
+                                >
+                                  Edit Details
+                                </button>
+                                {isTopStaff && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteItem('visitors', v.id)}
+                                    className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                  >
+                                    Delete
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end shrink-0">
+                              <span className="text-[11px] bg-slate-100 text-slate-700 font-mono font-bold py-1 px-2.5 rounded-lg">
+                                {v.timeIn} – {v.timeOut || 'Active'}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono mt-1">{v.date}</span>
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
 
@@ -3944,6 +4198,31 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                   )}
                 </div>
               </div>
+
+              {bulkImportDoc && bulkImportDoc.type === 'spareParts' && (
+                <div className="bg-slate-900 rounded-xl p-4 border border-indigo-500/30 text-white space-y-3 mt-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-indigo-400" />
+                      <span className="font-bold text-xs">{bulkImportDoc.name} ({bulkImportDoc.count} spare parts catalogued with full quality preserved)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => window.open(bulkImportDoc.url, '_blank')}
+                      className="text-xs text-sky-400 hover:text-sky-300 font-bold underline cursor-pointer"
+                    >
+                      View Original Fullscreen ↗
+                    </button>
+                  </div>
+                  {bulkImportDoc.isPdf ? (
+                    <object data={bulkImportDoc.url} type="application/pdf" className="w-full h-64 rounded-lg bg-white border border-slate-800" />
+                  ) : (
+                    <div className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono text-[11px] max-h-40 overflow-y-auto">
+                      {JSON.stringify(bulkImportDoc.items, null, 2)}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Visual Analytics Row */}
@@ -4002,6 +4281,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                 data={state.subcontracts || []}
                 onUpload={handleUploadSubcontracts}
                 onUpdateItem={handleUpdateSubcontract}
+                importType="subcontracts"
                 fields={[
                   { key: 'subcontractor', label: 'Subcontractor', type: 'string' },
                   { key: 'trade', label: 'Trade', type: 'string' },
@@ -4138,6 +4418,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                 data={state.spareParts || []}
                 onUpload={handleUploadSpareParts}
                 onUpdateItem={handleUpdateSparePart}
+                importType="spareParts"
                 fields={[
                   { key: 'name', label: 'Item Name', type: 'string' },
                   { key: 'partNumber', label: 'Part Number', type: 'string' },
@@ -6424,6 +6705,17 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                 {editingItem.type === 'visitor' && (
                   <>
                     <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Visitor Category</label>
+                      <select
+                        value={editingItem.data.visitorType || 'site'}
+                        onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, visitorType: e.target.value } })}
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs font-semibold"
+                      >
+                        <option value="site">Site Visitor</option>
+                        <option value="office">Office Visitor</option>
+                      </select>
+                    </div>
+                    <div>
                       <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Visitor Name</label>
                       <input 
                         type="text" 
@@ -6444,6 +6736,24 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                       />
                     </div>
                     <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Phone Number</label>
+                      <input 
+                        type="text" 
+                        value={editingItem.data.phone || ''} 
+                        onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, phone: e.target.value } })}
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Location / Site</label>
+                      <input 
+                        type="text" 
+                        value={editingItem.data.location || ''} 
+                        onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, location: e.target.value } })}
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Purpose</label>
                       <input 
                         type="text" 
@@ -6454,7 +6764,7 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Escort Person</label>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Host / Escort Person</label>
                       <input 
                         type="text" 
                         required 
@@ -6462,6 +6772,37 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                         onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, contactPerson: e.target.value } })}
                         className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs"
                       />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Time In</label>
+                        <input 
+                          type="time" 
+                          value={editingItem.data.timeIn || ''} 
+                          onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, timeIn: e.target.value } })}
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Time Out</label>
+                        <input 
+                          type="time" 
+                          value={editingItem.data.timeOut || ''} 
+                          onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, timeOut: e.target.value } })}
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Status</label>
+                      <select
+                        value={editingItem.data.status || 'checked_in'}
+                        onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, status: e.target.value } })}
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-lg p-2 text-xs font-semibold"
+                      >
+                        <option value="checked_in">On Premises (Checked In)</option>
+                        <option value="checked_out">Checked Out</option>
+                      </select>
                     </div>
                   </>
                 )}
@@ -6738,9 +7079,13 @@ ${filteredSafety.length > 0 ? filteredSafety.map(s => `- **Inspector**: ${s.insp
                       <span className="text-slate-400 font-medium">Phone Contact</span>
                       <span className="font-bold font-mono text-slate-800">{selectedQRWorker.phone}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between border-b border-slate-100/80 pb-1.5">
                       <span className="text-slate-400 font-medium">Wage Rate</span>
                       <span className="font-bold text-slate-800">{formatZMW(selectedQRWorker.dailyRate)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-medium">Enrolled By</span>
+                      <span className="font-bold text-sky-700">{selectedQRWorker.enrolledBy || 'Civil Engineer'}</span>
                     </div>
                   </div>
 

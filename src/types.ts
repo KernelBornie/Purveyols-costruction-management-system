@@ -371,6 +371,8 @@ export interface Worker {
   checkedInProjectId?: string;
   psvLicenseExpiry?: string;
   medicalExpiry?: string;
+  enrolledBy?: string;
+  enrolledAt?: string;
 }
 
 export interface AttendanceRecord {
@@ -390,7 +392,11 @@ export interface VisitorLog {
   contactPerson: string;
   timeIn: string;
   timeOut: string;
-  projectId: string;
+  projectId?: string;
+  visitorType?: 'site' | 'office';
+  phone?: string;
+  location?: string;
+  status?: 'checked_in' | 'checked_out';
 }
 
 export interface Subcontract {
@@ -545,20 +551,33 @@ export interface LogbookEntry {
 
 export interface DriverProfile {
   id: string;
-  userId: string;
+  userId?: string;
+  driverName?: string;
   licenseNumber: string;
   licenseClass: string;
   assignedVehicle: string;
-  status: 'active' | 'inactive';
+  status: 'active' | 'inactive' | 'suspended' | 'on-leave';
+  certificationLevel?: string;
+  phone?: string;
+  licenseExpiry?: string;
+  customTags?: string[];
+  isTemporary?: boolean;
 }
 
 export interface Vehicle {
   id: string;
   plate: string;
+  plateNumber?: string;
   make: string;
+  brand?: string;
   model: string;
+  vehicleType?: string;
+  payloadCapacity?: number;
+  fuelConsumption?: number;
   assignedDriver?: string;
   status: 'active' | 'maintenance' | 'inactive';
+  customTags?: string[];
+  mileage?: number;
 }
 
 export interface CompanyInfo {

@@ -37,7 +37,14 @@ const Notifications = () => {
         try {
           const cached = await getStore('notifications');
           if (cached && cached.length > 0) {
-            setNotifications(cached);
+            const isFinance = currentUser?.role === 'accountant' || currentUser?.role === 'director' || currentUser?.role === 'admin';
+            const safeCached = isFinance ? cached : cached.filter((n: any) => {
+              const t = (n.type || '').toLowerCase();
+              const m = (n.message || '').toLowerCase();
+              const tit = (n.title || '').toLowerCase();
+              return !t.includes('payment') && !t.includes('funding') && !t.includes('payout') && !m.includes('payment') && !tit.includes('payment');
+            });
+            setNotifications(safeCached);
             setError('Showing cached notifications – server unavailable. Tap Retry to refresh.');
             return;
           }

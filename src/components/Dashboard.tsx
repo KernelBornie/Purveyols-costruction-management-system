@@ -12,10 +12,8 @@ import {
   Activity,
   Info,
   AlertTriangle,
-  Printer,
   Sliders,
   Maximize2,
-  Download,
   ShieldCheck,
   Smartphone
 } from 'lucide-react';
@@ -53,65 +51,6 @@ export default function Dashboard({ state, currentUser, onNavigate, onMarkNotifi
   const totalFleetDistance = logbooks.reduce((sum, log) => sum + (Number(log.distance) || 0), 0);
   const totalFleetFuel = logbooks.reduce((sum, log) => sum + (Number(log.fuel) || 0), 0);
 
-  const handleDownloadDashboardData = () => {
-    let csvContent = "";
-    
-    // Title
-    csvContent += "PURVEYOLS ERP - DASHBOARD REPORT\n";
-    csvContent += `Generated At,${new Date().toLocaleString()}\n\n`;
-
-    // 1. Project Statuses
-    csvContent += "PROJECT STATUSES REGISTRY\n";
-    csvContent += "Project Title,Client,Category,Status,Start Date,End Date,Contract Value (ZMW)\n";
-    (projects || []).forEach(p => {
-      const title = `"${p.title.replace(/"/g, '""')}"`;
-      const client = `"${p.client.replace(/"/g, '""')}"`;
-      const category = `"${p.category.replace(/"/g, '""')}"`;
-      csvContent += `${title},${client},${category},${p.status},${p.startDate},${p.endDate || 'Ongoing'},${p.contractValue}\n`;
-    });
-    csvContent += "\n";
-
-    // 2. Budget Utilization Metrics
-    csvContent += "PROJECT BUDGET UTILIZATION METRICS\n";
-    csvContent += "Project Name,Contract Value (ZMW),Estimated Budget (ZMW),Spent Amount (ZMW),Utilization Rate (%)\n";
-    (projects || []).forEach(p => {
-      const title = `"${p.title.replace(/"/g, '""')}"`;
-      const budgetValue = p.contractValue * 0.85;
-      
-      let spentPct = 0.1;
-      if (p.status === 'completed') spentPct = 0.95;
-      else if (p.status === 'on_hold') spentPct = 0.35;
-      else if (p.status === 'in_progress') {
-        const completedRatio = p.tasks && p.tasks.length > 0 
-          ? p.tasks.filter(t => t.status === 'completed').length / p.tasks.length
-          : 0.5;
-        spentPct = 0.2 + (completedRatio * 0.6);
-      }
-      const spent = budgetValue * spentPct;
-      const utilRate = ((spent / budgetValue) * 100).toFixed(1);
-      csvContent += `${title},${p.contractValue},${budgetValue.toFixed(2)},${spent.toFixed(2)},${utilRate}%\n`;
-    });
-    csvContent += "\n";
-
-    // 3. Active Vehicle Summaries
-    csvContent += "ACTIVE LOGISTICS & FLEET VEHICLE SUMMARIES\n";
-    csvContent += "Vehicle Plate,Driver,Route,Distance (km),Fuel (L),Status\n";
-    (logbooks || []).forEach(log => {
-      const vehicle = `"${log.vehicle.replace(/"/g, '""')}"`;
-      const driver = `"${(log.driver || 'N/A').replace(/"/g, '""')}"`;
-      const route = `"${(log.route || 'N/A').replace(/"/g, '""')}"`;
-      csvContent += `${vehicle},${driver},${route},${log.distance || 0},${log.fuel || 0},${log.status || 'N/A'}\n`;
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `purveyols_dashboard_report_${new Date().toISOString().slice(0,10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   const [filterSeverity, setFilterSeverity] = React.useState<'all' | 'info' | 'warning' | 'critical'>('all');
   const [activeDashboardTab, setActiveDashboardTab] = React.useState<'overview' | 'forecast' | 'audit_log' | 'progress' | 'gantt'>('overview');
@@ -561,20 +500,6 @@ export default function Dashboard({ state, currentUser, onNavigate, onMarkNotifi
           </p>
         </div>
         <div className="flex items-center space-x-3 shrink-0">
-          <button 
-            onClick={() => window.print()}
-            className="flex items-center space-x-2 text-xs bg-sky-500 hover:bg-sky-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-xs transition-all cursor-pointer print:hidden"
-          >
-            <Printer className="h-4 w-4" />
-            <span>Download as PDF</span>
-          </button>
-          <button 
-            onClick={handleDownloadDashboardData}
-            className="flex items-center space-x-2 text-xs bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-xs transition-all cursor-pointer print:hidden"
-          >
-            <Download className="h-4 w-4 text-slate-950" />
-            <span>Download Dashboard Data (CSV)</span>
-          </button>
           {(() => {
             const lowCount = (state.spareParts || []).filter(p => p.quantityInStock < p.minimumRequired).length;
             if (lowCount === 0) return null;
@@ -1703,6 +1628,7 @@ export default function Dashboard({ state, currentUser, onNavigate, onMarkNotifi
         {(() => {
           const isAuthorizedFinance = currentUser && (
             currentUser.role === 'accountant' || 
+            currentUser.role === 'director' || 
             currentUser.role === 'admin'
           );
 
@@ -1750,7 +1676,7 @@ export default function Dashboard({ state, currentUser, onNavigate, onMarkNotifi
                     <h3 className="font-bold text-slate-900 text-lg">System Approvals Feed</h3>
                     <p className="text-xs text-slate-400">Dynamic operational notifications & logs</p>
                   </div>
-                  {notifications.some(n => !n.read) && (
+                  {visibleNotifications.some(n => !n.read) && (
                     <button 
                       onClick={onMarkNotificationsRead}
                       className="text-xs text-sky-600 hover:text-sky-700 font-semibold underline cursor-pointer"
